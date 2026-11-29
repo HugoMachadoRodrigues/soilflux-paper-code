@@ -120,8 +120,13 @@ Cite the manuscript for the analysis, and the package for the software:
 
 To cite this code archive itself, use the all-versions DOI
 <https://doi.org/10.5281/zenodo.24659443>, which resolves to whichever release
-is most recent, or a version DOI for one exact snapshot — v1.0.0, the version
-submitted with the manuscript, is <https://doi.org/10.5281/zenodo.24659444>.
+is most recent. Every release also receives its own version DOI, pinning one
+exact source tree; the Zenodo record lists them, and the manuscript names the
+one it was submitted with.
+
+This file deliberately does not repeat a version DOI. A version DOI written
+into the archive it describes is correct for exactly one release and wrong for
+every release after it.
 
 ## Licence
 
