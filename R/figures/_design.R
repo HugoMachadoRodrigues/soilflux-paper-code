@@ -1,0 +1,107 @@
+## _design.R -- the shared visual system for every figure in the manuscript.
+##
+## One place for type, colour and spacing, so the figures read as a set rather
+## than as eight unrelated plots. Sourced by each fig*.R script.
+##
+## TYPE. Avenir Next, a humanist geometric sans: it sets a clear sans against
+## the serif body text, has a real weight range, and is not the default of any
+## plotting library. Registered as explicit variants so weight is chosen
+## deliberately rather than faked by the renderer.
+##
+## COLOUR. Grey carries the structure; colour carries the argument, and only
+## the argument. Deliberately few hues: a reader should never need a legend to
+## learn what a colour means, because the thing is labelled where it is drawn.
+
+suppressPackageStartupMessages({
+  library(ggplot2); library(grid); library(systemfonts); library(ragg)
+})
+
+BASE_FONT <- "Avenir Next"
+if (!any(systemfonts::system_fonts()$family == BASE_FONT)) BASE_FONT <- "Helvetica Neue"
+
+register_variant(name = "fig_reg",  family = BASE_FONT, weight = "normal")
+register_variant(name = "fig_med",  family = BASE_FONT, weight = "medium")
+register_variant(name = "fig_semi", family = BASE_FONT, weight = "semibold")
+
+FONT <- "fig_reg"; FONT_M <- "fig_med"; FONT_S <- "fig_semi"
+
+## ---- colour -----------------------------------------------------------------
+PAL <- c(
+  ink    = "#15181B",   # text that must be read
+  ink2   = "#565E66",   # secondary text
+  ink3   = "#8D959D",   # labels, ticks
+  rule   = "#D6DBDF",   # hairlines
+  panel  = "#F2F5F6",   # the faintest fill, for bands
+  paper  = "#FFFFFF",
+
+  ## the argument
+  hard   = "#0F5E6B",   # monotone integral: the hard constraint
+  soft   = "#C2772C",   # physics residuals: the soft constraint
+  both   = "#0F5E6B",   # the proposal uses the hard colour, emphasised
+  none   = "#9AA3AA",   # neither: grey, because nothing is claimed for it
+  flag   = "#A3301E",   # a physical violation
+  ok     = "#3C7C5A"    # a constraint satisfied
+)
+
+## ---- theme ------------------------------------------------------------------
+## No panel border, no grey strip, no boxed legend. Structure comes from
+## whitespace and a single hairline where one is genuinely needed.
+theme_fig <- function(base = 8.4) {
+  theme_minimal(base_size = base, base_family = FONT) +
+    theme(
+      text              = element_text(colour = PAL[["ink"]]),
+      plot.title        = element_text(family = FONT_S, size = base + 1.4,
+                                       colour = PAL[["ink"]],
+                                       margin = margin(b = 2), hjust = 0),
+      plot.subtitle     = element_text(family = FONT, size = base - 0.3,
+                                       colour = PAL[["ink2"]], lineheight = 1.25,
+                                       margin = margin(b = 7), hjust = 0),
+      plot.caption      = element_text(family = FONT, size = base - 1.1,
+                                       colour = PAL[["ink3"]], hjust = 0,
+                                       lineheight = 1.25, margin = margin(t = 6)),
+      plot.title.position   = "plot",
+      plot.caption.position = "plot",
+      axis.title        = element_text(family = FONT, size = base - 0.4,
+                                       colour = PAL[["ink2"]]),
+      axis.text         = element_text(family = FONT, size = base - 0.9,
+                                       colour = PAL[["ink3"]]),
+      axis.ticks        = element_line(colour = PAL[["rule"]], linewidth = 0.3),
+      axis.ticks.length = unit(2.2, "pt"),
+      panel.grid.minor  = element_blank(),
+      panel.grid.major  = element_line(colour = PAL[["rule"]], linewidth = 0.25),
+      panel.background  = element_blank(),
+      plot.background   = element_rect(fill = PAL[["paper"]], colour = NA),
+      strip.background  = element_blank(),
+      strip.text        = element_text(family = FONT_S, size = base - 0.2,
+                                       colour = PAL[["ink"]], hjust = 0,
+                                       margin = margin(b = 3)),
+      legend.position   = "none",            # label where it is drawn instead
+      plot.margin       = margin(4, 4, 4, 4)
+    )
+}
+
+## A blank canvas for schematics: no axes, no grid, just coordinates to draw in.
+theme_blank <- function(base = 8.4) {
+  theme_fig(base) +
+    theme(axis.title = element_blank(), axis.text = element_blank(),
+          axis.ticks = element_blank(),
+          panel.grid = element_blank(),
+          panel.grid.major = element_blank(),   # set by name: theme_fig() sets
+          panel.grid.minor = element_blank())   # it explicitly, so the parent
+                                                # being blanked does not clear it
+}
+
+## ---- helpers ----------------------------------------------------------------
+## Text drawn inside a panel, in the figure's own type.
+lab <- function(x, y, text, size = 2.6, family = FONT, colour = PAL[["ink"]],
+                hjust = 0.5, vjust = 0.5, ...)
+  annotate("text", x = x, y = y, label = text, size = size, family = family,
+           colour = colour, hjust = hjust, vjust = vjust, lineheight = 1.1, ...)
+
+save_fig <- function(p, name, w, h, dir = ".") {
+  ggsave(file.path(dir, paste0(name, ".png")), p, width = w, height = h,
+         units = "in", dpi = 400, device = ragg::agg_png, bg = "white")
+  ggsave(file.path(dir, paste0(name, ".pdf")), p, width = w, height = h,
+         units = "in", device = cairo_pdf, bg = "white")
+  message(sprintf("  %s  %.1f x %.1f in", name, w, h))
+}

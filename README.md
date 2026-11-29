@@ -2,7 +2,7 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24659443.svg)](https://doi.org/10.5281/zenodo.24659443)
 
-This repository holds the eight analysis scripts behind the manuscript on a
+This repository holds the analysis scripts behind the manuscript on a
 continuous physics-informed pedotransfer function for the soil water retention
 curve (SWRC), fitted on the USDA-NRCS National Cooperative Soil Survey
 Characterization Database (the "Lab Data Mart").
@@ -42,8 +42,9 @@ package, which is separately licensed.
 ## Running the scripts
 
 ```r
-install.packages(c("soilDB", "ggplot2", "patchwork", "maps", "mapproj"))
-# maps and mapproj are only Suggests of ggplot2, and p07 needs both
+install.packages(c("soilDB", "ggplot2", "patchwork", "maps", "mapproj",
+                   "ragg", "systemfonts", "ggtext", "ggrepel"))
+# maps and mapproj are only Suggests of ggplot2; the figures need both
 # soilFlux 0.1.6 is the version the manuscript used:
 remotes::install_github("HugoMachadoRodrigues/soilFlux@v0.1.6")
 ```
@@ -59,13 +60,41 @@ notes. Then, in order:
 | `p04_s3_equality.R` | the S3 inequality-versus-equality 2×2 | p01 |
 | `p05_s3_equality_lambda.R` | sweeps λ₅ alone, holding λ₄ fixed | p01, p04 |
 | `p06_s3_form_control.R` | matched control for the form of S3, and three-seed replication | p01, p04, p05 |
-| `p07_figures.R` | every figure in the manuscript | p01, p02, p03, p06, p08 |
 | `p08_lambda100_control.R` | dominance check against the rival λ = 100 cell | p01, p06 |
+| `figures/run_all.R` | every figure in the manuscript | p01, p02, p03, p06, p08 |
 
 Each script states its own inputs, outputs, assumptions and — where it tests a
 prediction — what was predicted **before** it was run, so the record shows
 which expectations the data refused. `p04`, `p05`, `p06` and `p08` checkpoint
 after every fit and resume from the checkpoint if interrupted.
+
+## The figures
+
+`R/figures/` draws the six figures of the manuscript. Run it from inside that
+directory, because each script sources the shared design file beside it:
+
+```sh
+cd R/figures && Rscript run_all.R
+```
+
+| file | |
+|---|---|
+| `_design.R` | the shared visual system: type, colour, theme. Edit here and every figure follows |
+| `_cache_arch.R`, `_cache_cells.R` | load the fitted models once and cache what the figures need, so a figure can be redrawn without TensorFlow |
+| `fig01_architecture.R` | the monotone-integral architecture, drawn from real model output |
+| `fig02_constraints.R` | the 2 × 2 of hard and soft constraints |
+| `fig03_data.R` | geographic and textural coverage |
+| `fig04_skill.R` | where the pooled accuracy comes from, and which texture classes can be read |
+| `fig05_weight.R` | what the penalty weight does under each output head |
+| `fig06_residual.R` | the form of the dry-end residual, its weight, and the seed replication |
+
+Only the two cache steps need TensorFlow, and `run_all.R` skips them once their
+`.rds` files exist; everything after redraws in seconds.
+
+The figures are set in Avenir Next, which ships with macOS. On a machine
+without it, `_design.R` falls back to Helvetica Neue and otherwise behaves
+identically; any other family can be substituted by changing `BASE_FONT` in
+that one file.
 
 **Where the outputs go.** All eight read and write one directory, taken from
 the `PTF_LDM_DIR` environment variable and defaulting to `~/ptf-ldm-build`:
@@ -84,10 +113,9 @@ checkpointing exists because of that.
 These scripts are the ones that produced the published results, with **one
 documented difference**: the two lines that define the input/output directory.
 The author's copies hard-code a personal cloud-storage path; here that single
-definition reads `PTF_LDM_DIR` instead. It is the same two lines in each of the
-eight files — `OUT_DIR` in `p01`, `IN_DIR` in `p02`–`p06` and `p08`, `B` in
-`p07` — and it changes where files are read and written, nothing that is
-computed. No other line differs.
+definition reads `PTF_LDM_DIR` instead: `OUT_DIR` in `p01`, `IN_DIR` in
+`p02`–`p06` and `p08`, `B` in the figure scripts. It changes where files are
+read and written, nothing that is computed. No other line differs.
 
 ## Software versions
 
