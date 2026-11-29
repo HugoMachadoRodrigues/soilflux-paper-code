@@ -1,5 +1,7 @@
 # Analysis code for the continuous CNN1D-PINN pedotransfer function
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24659443.svg)](https://doi.org/10.5281/zenodo.24659443)
+
 This repository holds the eight analysis scripts behind the manuscript on a
 continuous physics-informed pedotransfer function for the soil water retention
 curve (SWRC), fitted on the USDA-NRCS National Cooperative Soil Survey
@@ -115,6 +117,11 @@ Cite the manuscript for the analysis, and the package for the software:
 
 > Rodrigues, H. *soilFlux: Physics-Informed Neural Networks for Soil Water
 > Retention Curves*. R package. <https://doi.org/10.5281/zenodo.18990855>
+
+To cite this code archive itself, use the all-versions DOI
+<https://doi.org/10.5281/zenodo.24659443>, which resolves to whichever release
+is most recent, or a version DOI for one exact snapshot — v1.0.0, the version
+submitted with the manuscript, is <https://doi.org/10.5281/zenodo.24659444>.
 
 ## Licence
 
