@@ -10,7 +10,9 @@ Cooperative Soil Survey Characterization Database (the "Lab Data Mart").
 The model itself is **not** here. It lives in the R package
 [**soilFlux**](https://github.com/HugoMachadoRodrigues/soilFlux), and these
 scripts only call it. Every fit reported in the manuscript was produced with
-the code released as soilFlux **0.2.0** (see [Software versions](#software-versions)).
+the code released as soilFlux **0.2.0**, archived at
+<https://doi.org/10.5281/zenodo.24762664> (see
+[Software versions](#software-versions)).
 
 ## Version 2: the reanalysis
 
