@@ -1,0 +1,106 @@
+## Figure 3 -- the central finding: at the published weights the physics
+## terms flatten every soil onto nearly the same curve, and the curves only
+## separate again when the weights are scaled down.
+##
+## (a) every common test horizon, seed-2026 fits, drawn over the domain the
+##     model is asked about; the observed spread is the grey cloud of points.
+## (b, c) VALIDATION results over the weight scale gamma, every seed fitted:
+##     gamma = 1 and 0.01 have three seeds (stage 2), 0.1 has one.
+source("_design.R")
+suppressPackageStartupMessages(library(patchwork))
+
+C    <- readRDS("cache.rds")
+PF   <- C$pf
+MEAS <- range(C$obs_test$pF)
+
+# ------------------------------------------------ (a) all test curves, 3 weights
+long_curves <- function(k, lbl) {
+  m <- C$curves[[k]]
+  data.frame(model = lbl, id = rep(rownames(m), each = length(PF)),
+             pF = rep(PF, nrow(m)), theta = as.vector(t(m)))
+}
+LBL <- c(mono_nophys = "no physics", mono_g001 = "physics weights × 0.01",
+         mono_g1 = "published weights (× 1)")
+d <- do.call(rbind, Map(long_curves, names(LBL), LBL))
+d$model <- factor(d$model, levels = LBL)
+COLM <- setNames(c(PAL[["ink"]], PAL[["hard"]], PAL[["flag"]]), LBL)
+ob <- C$obs_test
+ob <- do.call(rbind, lapply(LBL, function(l) transform(ob, model = l)))
+ob$model <- factor(ob$model, levels = LBL)
+
+## spread of the predictions between soils at pF 2.5, same records each panel
+sp <- sapply(names(LBL), function(k) {
+  j <- which.min(abs(PF - 2.5)); sd(C$curves[[k]][, j]) })
+sp_obs <- sd(C$obs_test$theta_n[abs(C$obs_test$pF - 2.53) < 0.05])
+ann <- data.frame(model = factor(LBL, levels = LBL), pF = 7.5, theta = 0.92,
+                  txt = sprintf("between-soil SD at pF 2.5\n%.3f  (observed %.3f)", sp, sp_obs))
+
+pa <- ggplot(d, aes(pF, theta)) +
+  annotate("rect", xmin = MEAS[1], xmax = MEAS[2], ymin = -Inf, ymax = Inf,
+           fill = PAL[["panel"]]) +
+  geom_hline(yintercept = 0, colour = PAL[["ink3"]], linewidth = 0.3) +
+  geom_point(data = ob, aes(pF, theta_n), colour = PAL[["ink3"]], size = 0.35,
+             alpha = 0.25, stroke = 0, position = position_jitter(width = 0.04, height = 0, seed = 1)) +
+  geom_line(aes(group = id, colour = model), linewidth = 0.18, alpha = 0.16) +
+  geom_text(data = ann, aes(label = txt), size = 2.1, family = FONT, hjust = 1, vjust = 1,
+            colour = PAL[["ink2"]], lineheight = 1.1) +
+  scale_colour_manual(values = COLM) +
+  facet_wrap(~ model, nrow = 1) +
+  scale_x_continuous(breaks = seq(-2, 7, 3)) +
+  coord_cartesian(ylim = c(-0.4, 0.95)) +
+  labs(title = "a   At the published weights, every test soil gets nearly the same curve",
+       subtitle = sprintf("All %d test horizons, monotone head, seed 2026. Grey points: the measurements; grey band: the measured suctions.",
+                          nrow(C$curves$mono_g1)),
+       x = "pF", y = expression(theta~(m^3~m^-3))) +
+  theme_fig() + theme(strip.text = element_text(colour = PAL[["ink"]]))
+
+# ------------------------------------------- (b, c) validation over gamma
+v <- C$validation_table
+v <- v[v$form == "inequality", ]
+v$degenerate <- v$curves_flat >= 1 | !(v$spread_ratio >= 0.5)
+HEADC <- c(monotone = PAL[["hard"]], integral = PAL[["soft"]], sigmoid = PAL[["ink3"]])
+ph  <- v[v$physics, ]
+ref <- aggregate(cbind(R2_within, spread_ratio) ~ head, v[!v$physics, ], mean)
+mn  <- aggregate(cbind(R2_within, spread_ratio) ~ head + gamma, ph, mean)
+
+gpanel <- function(y, ylab, ttl, ylim, extra = NULL) {
+  ggplot(ph[ph$head != "sigmoid", ], aes(gamma, .data[[y]], colour = head)) +
+    extra +
+    geom_hline(data = ref[ref$head != "sigmoid", ], aes(yintercept = .data[[y]], colour = head),
+               linewidth = 0.35, linetype = "22") +
+    geom_line(data = mn[mn$head != "sigmoid", ], linewidth = 0.55) +
+    geom_point(aes(shape = degenerate), size = 1.5, stroke = 0.5,
+               position = position_jitter(width = 0.03, height = 0, seed = 2)) +
+    scale_shape_manual(values = c(`FALSE` = 16, `TRUE` = 21)) +
+    scale_colour_manual(values = HEADC) +
+    scale_x_log10(breaks = c(0.01, 0.1, 1), labels = c("0.01", "0.1", "1\npublished"),
+                  expand = expansion(mult = 0.12)) +
+    coord_cartesian(ylim = ylim) +
+    labs(title = ttl, x = "physics weight scale  γ", y = ylab) + theme_fig()
+}
+r0 <- ref$R2_within[ref$head == "monotone"]
+pb <- gpanel("R2_within", "within-suction R²  (validation)",
+             "b   Accuracy returns only as the weights shrink", c(-0.4, 0.65)) +
+  lab(0.0105, r0 + 0.045, "dashed: same head, no physics", size = 2.1,
+      colour = PAL[["ink2"]], hjust = 0) +
+  lab(0.09, 0.47, "monotone", size = 2.3, colour = HEADC[["monotone"]], family = FONT_M, hjust = 1) +
+  lab(0.09, -0.08, "integral", size = 2.3, colour = HEADC[["integral"]], family = FONT_M, hjust = 1) +
+  lab(0.0105, -0.13, sprintf("sigmoid head with physics:\nR² %.1f at every γ (off scale)",
+                             mean(ph$R2_within[ph$head == "sigmoid"])),
+      size = 2.1, colour = PAL[["ink2"]], hjust = 0, vjust = 1)
+pc <- gpanel("spread_ratio", "SD(predicted) / SD(observed), pF 2.5",
+             "c   …because the soils separate again", c(0, 1),
+             extra = annotate("rect", xmin = 0, xmax = Inf, ymin = -Inf, ymax = 0.5,
+                              fill = PAL[["flag"]], alpha = 0.06)) +
+  geom_hline(yintercept = 0.5, colour = PAL[["flag"]], linewidth = 0.35) +
+  lab(0.0105, 0.30, "below 0.5: degenerate\n(rule set before any γ < 1 fit)", size = 2.1,
+      colour = PAL[["flag"]], hjust = 0, vjust = 1) +
+  lab(0.0105, 0.97, "open circles: degenerate fits", size = 2.1, colour = PAL[["ink2"]],
+      hjust = 0, vjust = 1)
+
+fig <- pa / (pb | pc) + plot_layout(heights = c(1, 1.05)) +
+  plot_annotation(caption = paste0(
+    "b, c: validation partition, one point per fitted seed (three seeds at γ = 1 and 0.01, one at 0.1); lines join the means. γ multiplies all four physics\n",
+    "weights together, keeping the published ratios. The grid stops at 0.01, so the best γ found is at its edge."),
+    theme = theme_fig())
+suppressWarnings(save_fig(fig, "fig03_collapse", 7.2, 5.6))

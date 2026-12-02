@@ -2,120 +2,150 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24659443.svg)](https://doi.org/10.5281/zenodo.24659443)
 
-This repository holds the analysis scripts behind the manuscript on a
-continuous physics-informed pedotransfer function for the soil water retention
-curve (SWRC), fitted on the USDA-NRCS National Cooperative Soil Survey
-Characterization Database (the "Lab Data Mart").
+This repository holds the analysis scripts behind the manuscript on physics
+penalties in a continuous pedotransfer function (PTF) for the soil water
+retention curve (SWRC). The PTF is fitted on the USDA-NRCS National
+Cooperative Soil Survey Characterization Database (the "Lab Data Mart").
 
 The model itself is **not** here. It lives in the R package
-[**soilFlux**](https://github.com/HugoMachadoRodrigues/soilFlux); these scripts
-only call it. Every fit reported in the manuscript was produced with soilFlux
-**0.1.6**, archived at <https://doi.org/10.5281/zenodo.24636469>.
+[**soilFlux**](https://github.com/HugoMachadoRodrigues/soilFlux), and these
+scripts only call it. Every fit reported in the manuscript was produced with
+the code released as soilFlux **0.2.0** (see [Software versions](#software-versions)).
+
+## Version 2: the reanalysis
+
+Releases 1.x held the scripts of the first submission (`p01`–`p08`). That
+analysis ran on soilFlux 0.1.6, which had two defects that changed the fitted
+models:
+
+1. The data term was ten times the MSE. A wet/dry split meant to sit at
+   pF 4.2 was read as 4.2 cm.
+2. The S1 residual could not see a change of slope.
+
+Both are fixed in soilFlux 0.2.0; its `NEWS.md` lists every change. The
+manuscript was redone from scratch on the corrected package, with:
+
+* a train / validation / test split, and
+* selection rules written down before the fits they govern, in
+  [`R/reanalysis/PROTOCOL.md`](R/reanalysis/PROTOCOL.md).
+
+Version 2 holds those scripts. The old ones stay available, unchanged, at
+the 1.x tags and their Zenodo version DOIs.
 
 ## What this repository contains, and what it does not
 
-It contains **only the scripts**. There are no data files, no fitted model
-weights, no intermediate `.rds` files and no figure files.
+It contains **only the scripts** and the protocol. There are no data files,
+no fitted model weights, no intermediate `.rds` files, no tables and no figure
+files.
 
-That is deliberate, and not only for size. Everything the analysis consumes is
-retrieved at run time from the authoritative source, so the archive cannot
-drift from it and nothing here redistributes a dataset that is not ours to
-redistribute. Running `R/p01_build_ldm_dataset.R` with an internet connection
-rebuilds the dataset from scratch; `R/p02`–`R/p08` then rebuild everything
-else.
+That is deliberate, and not only for size:
+
+* Everything the analysis consumes is retrieved at run time from the
+  authoritative source, so the archive cannot drift from it.
+* Nothing here redistributes a dataset that is not ours to redistribute.
+
+Run `R/reanalysis/r01_build_ldm_dataset.R` with an internet connection to
+rebuild the dataset from scratch. The scripts listed after it then rebuild
+everything else.
 
 ## Data provenance and rights
 
-The soil data come from the **NCSS Characterization Database**, served through
-**Soil Data Access** at `sdmdataaccess.sc.egov.usda.gov` and retrieved with
-`soilDB::SDA_query()`, the official accessor. It is a work of the United States
-federal government and is in the public domain; it is neither bundled nor
-mirrored here.
+The soil data come from the **NCSS Characterization Database**. They are
+served through **Soil Data Access** at `sdmdataaccess.sc.egov.usda.gov` and
+retrieved with `soilDB::SDA_query()`, the official accessor. The database is
+a work of the United States federal government and is in the public domain.
+It is neither bundled nor mirrored here. Because the live database can change,
+`r01` writes a report (`ldm_report.txt`) recording:
 
-The Rosetta benchmark predictions are obtained from the USDA-ARS Rosetta
-service through `soilDB::ROSETTA()`, at run time, for the same reason.
+* the retrieval date,
+* the row counts after every filter,
+* a SHA-256 hash of the snapshot.
+
+A rebuild can therefore be compared with the one the manuscript used.
+
+The Rosetta benchmark parameters come from the USDA-ARS Rosetta service,
+through `soilDB::ROSETTA()`, at run time, for the same reason.
 
 The MIT licence below covers **this code only**. It makes no claim over the
-soil data, which carry their own public-domain status, nor over the soilFlux
-package, which is separately licensed.
+soil data, which are in the public domain, nor over the soilFlux package,
+which has its own licence.
 
 ## Running the scripts
 
 ```r
-install.packages(c("soilDB", "ggplot2", "patchwork", "maps", "mapproj",
-                   "ragg", "systemfonts", "ggtext", "ggrepel"))
-# maps and mapproj are only Suggests of ggplot2; the figures need both
-# soilFlux 0.1.6 is the version the manuscript used:
-remotes::install_github("HugoMachadoRodrigues/soilFlux@v0.1.6")
+install.packages(c("soilDB", "digest", "tensorflow", "keras3", "ggplot2", "patchwork",
+                   "ggtext", "maps", "ragg", "systemfonts"))
+remotes::install_github("HugoMachadoRodrigues/soilFlux@v0.2.0")
 ```
 
 soilFlux needs Python with TensorFlow; see the package's own installation
-notes. Then, in order:
+notes.
 
-| script | what it does | needs |
-|---|---|---|
-| `p01_build_ldm_dataset.R` | downloads and filters the dataset, writes the train/test split | internet |
-| `p02_fit_models.R` | the 2×2 of architecture × physics residuals, plus Rosetta | p01, internet |
-| `p03_lambda_sensitivity.R` | sweeps λ₄ = λ₅ over four orders of magnitude | p01 |
-| `p04_s3_equality.R` | the S3 inequality-versus-equality 2×2 | p01 |
-| `p05_s3_equality_lambda.R` | sweeps λ₅ alone, holding λ₄ fixed | p01, p04 |
-| `p06_s3_form_control.R` | matched control for the form of S3, and three-seed replication | p01, p04, p05 |
-| `p08_lambda100_control.R` | dominance check against the rival λ = 100 cell | p01, p06 |
-| `figures/run_all.R` | every figure in the manuscript | p01, p02, p03, p06, p08 |
-
-Each script states its own inputs, outputs, assumptions and — where it tests a
-prediction — what was predicted **before** it was run, so the record shows
-which expectations the data refused. `p04`, `p05`, `p06` and `p08` checkpoint
-after every fit and resume from the checkpoint if interrupted.
-
-## The figures
-
-`R/figures/` draws the six figures of the manuscript. Run it from inside that
-directory, because each script sources the shared design file beside it:
+All scripts read and write one directory, given by the `PTF_LDM_DIR`
+environment variable. It defaults to `~/ptf-ldm-build-v2`, and fits go to
+`models/` inside it. Run the scripts from inside `R/reanalysis/`, because each
+one sources `_common.R` beside it:
 
 ```sh
-cd R/figures && Rscript run_all.R
+export PTF_LDM_DIR=/somewhere/with/a/few/GB
+cd R/reanalysis
+```
+
+Run them in this order:
+
+| step | script | what it does | needs |
+|---|---|---|---|
+| 1 | `r01_build_ldm_dataset.R` | downloads and filters the dataset and writes the pedon-level train/validation/test split | internet |
+| 2 | `PTF_STAGE=1 Rscript r02_fit.R` | stage 1, seed 2026: the factorial of output head × physics, the penalty scale γ, and the S3 form; fits on train, scores on validation | 1 |
+| 3 | `r02b_ablation.R` | diagnostic: switches the physics terms off one at a time (validation only) | 1 |
+| 4 | `r03_select.R` | applies the selection rules of `PROTOCOL.md` to the validation table and writes the stage-2 job list | 2 |
+| 5 | `PTF_STAGE=2 Rscript r02_fit.R` | stage 2: the selected configurations with seeds 2027 and 2028 | 4 |
+| 6 | `r03b_seeds.R` | summarises stage 2 over the three seeds, still on validation | 5 |
+| 7 | `r04_test.R` | **the only script that reads the test partition.** Scores the configurations already selected, once, with Rosetta 3 as reference | 6, internet |
+| 8 | `r05_rosetta_audit.R` | audits Rosetta on the same dense-curve terms as the networks | 7, internet |
+
+`r02_fit.R` and `r02b_ablation.R` write one result file per fit and skip fits
+whose result already exists, so they resume where they stopped if
+interrupted.
+
+**The protocol.** `PROTOCOL.md` holds the selection rules and two
+amendments. The rules were written before the fits they govern, and each
+amendment is dated and says what had and had not been seen when it was
+written. Amendment 2 is marked as not pre-registered. The protocol is part
+of the record: read it before the results.
+
+## The figures and tables
+
+`R/figures/` draws the six figures and writes the tables of the manuscript.
+Run it from inside that directory, with the same `PTF_LDM_DIR`:
+
+```sh
+cd R/figures && PTF_LDM_DIR=/path/to/it Rscript run_all.R
 ```
 
 | file | |
 |---|---|
-| `_design.R` | the shared visual system: type, colour, theme. Edit here and every figure follows |
-| `_cache_arch.R`, `_cache_cells.R` | load the fitted models once and cache what the figures need, so a figure can be redrawn without TensorFlow |
-| `fig01_architecture.R` | the monotone-integral architecture, drawn from real model output |
-| `fig02_constraints.R` | the 2 × 2 of hard and soft constraints |
-| `fig03_data.R` | geographic and textural coverage |
-| `fig04_skill.R` | where the pooled accuracy comes from, and which texture classes can be read |
-| `fig05_weight.R` | what the penalty weight does under each output head |
-| `fig06_residual.R` | the form of the dry-end residual, its weight, and the seed replication |
+| `_design.R` | the shared visual system: type, colour, theme |
+| `_cache.R` | loads the fitted models once and caches what the figures need (`cache.rds`), so the figures redraw without TensorFlow |
+| `fig01_architecture.R` | the network and its three output heads |
+| `fig02_data.R` | the data: where the pedons are, and what was measured |
+| `fig03_collapse.R` | the collapse at the published weights, and its recovery as γ falls |
+| `fig04_mechanism.R` | the ablation, and the loss terms during training |
+| `fig05_test.R` | the test-set comparison, with Rosetta 3 |
+| `fig06_physics.R` | the physical audit along the curve |
+| `tables.R` | the manuscript tables, as CSV |
 
-Only the two cache steps need TensorFlow, and `run_all.R` skips them once their
-`.rds` files exist; everything after redraws in seconds.
+Only `_cache.R` needs TensorFlow, and `run_all.R` skips it once `cache.rds`
+exists.
 
 The figures are set in Avenir Next, which ships with macOS. On a machine
-without it, `_design.R` falls back to Helvetica Neue and otherwise behaves
-identically; any other family can be substituted by changing `BASE_FONT` in
-that one file.
-
-**Where the outputs go.** All eight read and write one directory, taken from
-the `PTF_LDM_DIR` environment variable and defaulting to `~/ptf-ldm-build`:
-
-```sh
-export PTF_LDM_DIR=/somewhere/with/a/few/GB
-```
-
-**How long it takes.** The series performs 35 network fits. On the machine used
-for the manuscript each took roughly 50 minutes, so a run from nothing is on
-the order of 30 hours of compute, dominated by `p02`, `p03` and `p06`. The
-checkpointing exists because of that.
+without it, `_design.R` falls back to Helvetica Neue. Any other family can be
+substituted by changing `BASE_FONT` in that one file.
 
 ## Relationship to the manuscript's working copies
 
-These scripts are the ones that produced the published results, with **one
-documented difference**: the two lines that define the input/output directory.
-The author's copies hard-code a personal cloud-storage path; here that single
-definition reads `PTF_LDM_DIR` instead: `OUT_DIR` in `p01`, `IN_DIR` in
-`p02`–`p06` and `p08`, `B` in the figure scripts. It changes where files are
-read and written, nothing that is computed. No other line differs.
+These are the scripts that produced the reported results. No line differs
+from the author's working copies.
 
 ## Software versions
 
@@ -123,21 +153,36 @@ The manuscript's results were produced with:
 
 ```
 R 4.6.2 (2026-10-29)
-soilFlux    0.1.6
+soilFlux    0.2.0  (see below)
 soilDB      2.9.2
-tensorflow  2.20.0
+tensorflow  2.20.0 (R package 2.20.0)
 keras3      1.5.1
+reticulate  1.47.0
 ggplot2     4.0.3
 patchwork   1.3.2
+ggtext      0.2.0
 maps        3.4.4
-mapproj     1.2.12
-reticulate  1.47.0
+ragg        1.5.2
+systemfonts 1.3.2
 ```
 
-Results are seed-fixed (2026, with 2027 and 2028 used for the replication in
-`p06` and `p08`), but neural-network training is not bit-reproducible across
-TensorFlow builds or hardware. `p06` and `p08` exist precisely to report which
-margins survive reseeding and which do not.
+**About the soilFlux version.** The fits were run before the release, with
+the development build of soilFlux, numbered 0.1.10.9000. That build's code
+was released unchanged as 0.2.0. Before the release, every function in the
+installed build was compared with the 0.2.0 source and found identical.
+
+`_common.R` therefore checks for version `>= 0.1.10.9000`, which 0.2.0
+satisfies.
+
+During the reanalysis the training step moved from eager to compiled
+execution. `PROTOCOL.md` records which fits ran each way.
+
+**Reproducibility.** Results are seed-fixed: 2026 for stage 1, and 2027 and
+2028 for the replication. But neural-network training is not
+bit-reproducible across TensorFlow builds or hardware. On the author's machine
+a fit with the physics residuals did not reproduce exactly, even when
+repeated with the same seed. `PROTOCOL.md` records the size of that
+difference, and the manuscript reports it.
 
 ## Citation
 
@@ -147,9 +192,9 @@ Cite the manuscript for the analysis, and the package for the software:
 > Retention Curves*. R package. <https://doi.org/10.5281/zenodo.18990855>
 
 To cite this code archive itself, use the all-versions DOI
-<https://doi.org/10.5281/zenodo.24659443>, which resolves to whichever release
-is most recent. Every release also receives its own version DOI, pinning one
-exact source tree; the Zenodo record lists them, and the manuscript names the
+<https://doi.org/10.5281/zenodo.24659443>, which resolves to the most recent
+release. Every release also receives its own version DOI, which pins one
+exact source tree. The Zenodo record lists them, and the manuscript names the
 one it was submitted with.
 
 This file deliberately does not repeat a version DOI. A version DOI written

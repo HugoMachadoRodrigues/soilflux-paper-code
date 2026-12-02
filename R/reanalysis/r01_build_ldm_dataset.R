@@ -1,4 +1,4 @@
-## p01_build_ldm_dataset.R
+## r01_build_ldm_dataset.R  (reanalysis; supersedes p01)
 ##
 ## Builds the modelling dataset for the continuous-PTF study from the USDA-NRCS
 ## National Cooperative Soil Survey Characterization Database (the "Lab Data
@@ -33,12 +33,13 @@
 ##   ldm_split.rds      pedon-level stratified train/test assignment
 ##   ldm_report.txt     what every filter removed, and why
 
-suppressPackageStartupMessages(library(soilDB))
+suppressPackageStartupMessages({ library(soilDB); library(maps) })
 
 OUT_DIR  <- Sys.getenv("PTF_LDM_DIR",
-            unset = file.path(path.expand("~"), "ptf-ldm-build"))
+                      unset = file.path(path.expand("~"), "ptf-ldm-build-v2"))
 MIN_PTS  <- 5L        # minimum measured suctions per horizon
 TEST_FRAC <- 0.20
+VAL_FRAC  <- 0.20     # three-way split: see PROTOCOL.md
 SEED     <- 2026L
 
 dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
@@ -90,7 +91,46 @@ WHERE (%s) >= %d",
 say("Querying Soil Data Access (NCSS Lab Data Mart) ...")
 raw <- SDA_query(sql)
 if (is.null(raw) || !nrow(raw)) stop("SDA returned nothing", call. = FALSE)
+## CANONICAL ORDER. SDA returns rows in no guaranteed order. Some pedons have
+## two horizons with the same top depth, so "the surface horizon" -- which
+## sets the texture stratum of the split -- was being decided by return
+## order: two identical retrievals gave different strata and moved 174 of
+## 582 pedons between partitions. The original p01 had the same defect.
+## Everything downstream is ordered from here, ties broken by labsampnum.
+raw <- raw[order(raw$pedon_key, raw$hzn_top, raw$labsampnum), , drop = FALSE]
+rownames(raw) <- NULL
 saveRDS(raw, file.path(OUT_DIR, "ldm_raw.rds"))
+
+## SNAPSHOT. The Lab Data Mart is updated continuously, so the state analysed
+## is identified by date, size and a checksum of the retrieved table.
+## Canonical form first: SDA returns rows in no guaranteed order, and the row
+## names that order leaves behind would change the hash between identical
+## retrievals. Sorted rows, sorted columns, no row names.
+canon <- raw[order(raw$labsampnum), order(names(raw)), drop = FALSE]
+rownames(canon) <- NULL
+snap_sha <- digest::digest(canon, algo = "sha256")
+say("Snapshot: %s | %d rows | sha256 %s", format(Sys.time(), "%Y-%m-%d %H:%M %Z"),
+    nrow(raw), snap_sha)
+
+## ADMINISTRATIVE LOCATION. Whether a pedon is in the United States is read
+## from the NASIS country recorded for it, not inferred from a latitude /
+## longitude box: boxes do not follow borders, and pedons without
+## coordinates could not be placed by them at all. NASIS coordinates also
+## fill in pedons the Lab Data Mart holds without any.
+adm <- SDA_query(sprintf("
+SELECT c.pedon_key, ac.area_name AS country, ast.area_name AS state,
+       c.latitude_decimal_degrees AS nlat, c.longitude_decimal_degrees AS nlon
+FROM lab_combine_nasis_ncss c
+LEFT JOIN lab_area ac  ON ac.area_key  = c.country_key
+LEFT JOIN lab_area ast ON ast.area_key = c.state_key
+WHERE c.pedon_key IN (%s)", paste(unique(raw$pedon_key), collapse = ",")))
+adm <- adm[!duplicated(adm$pedon_key), ]
+raw <- merge(raw, adm, by = "pedon_key", all.x = TRUE)
+raw <- raw[order(raw$pedon_key, raw$hzn_top, raw$labsampnum), , drop = FALSE]
+rownames(raw) <- NULL
+fill <- is.na(raw$lat) & !is.na(raw$nlat)
+raw$lat[fill] <- raw$nlat[fill]; raw$lon[fill] <- raw$nlon[fill]
+say("  coordinates filled from NASIS for %d horizons", sum(fill))
 say("  retrieved %d horizons from %d pedons",
     nrow(raw), length(unique(raw$pedon_key)))
 
@@ -154,25 +194,43 @@ drop(!is.na(d$hzn_top) & !is.na(d$hzn_bot) & d$hzn_bot > d$hzn_top,
 # needs it: SOLUS100 covers the conterminous US only, so only CONUS pedons can
 # be matched to those covariates, while the PTF itself is a function of soil
 # properties and is fitted on every US pedon.
-d$region <- with(d, ifelse(
-  is.na(lat) | is.na(lon),                                "no coordinates",
-  ifelse(lat >  24 & lat <  50 & lon > -125 & lon <  -66, "CONUS",
-  ifelse(lat >  51 & lon < -129,                          "Alaska",
-  ifelse(lat >  18 & lat <  23 & lon < -154,              "Hawaii",
-                                                          "outside US")))))
+## A longitude recorded with the wrong sign puts a US pedon on the far side of
+## the globe (pedon 75732: South Dakota in NASIS, longitude +96.53, which is
+## Mongolia; at -96.53 it is eastern South Dakota). The sign is corrected
+## ONLY when the corrected point falls inside the state NASIS records for the
+## pedon, so the fix is verified rather than assumed, and every case is logged.
+st0 <- maps::map.where("state", d$lon, d$lat)
+wd0 <- maps::map.where("world", d$lon, d$lat)
+cand <- !is.na(d$lon) & is.na(st0) &
+        !(wd0 %in% c("USA:Alaska", "USA:Hawaii")) &
+        !is.na(d$country) & d$country == "United States"
+if (any(cand)) {
+  st_flip <- maps::map.where("state", -d$lon[cand], d$lat[cand])
+  ok <- !is.na(st_flip) &
+        sub(":.*", "", st_flip) == tolower(d$state[cand])
+  for (k in unique(d$pedon_key[cand][ok]))
+    say("  pedon %s: longitude sign corrected (recorded state %s)", k,
+        d$state[d$pedon_key == k][1])
+  idx <- which(cand)[ok]
+  d$lon[idx] <- -d$lon[idx]
+}
 
-say("\nGeographic scope (pedons):")
-gp <- d[!duplicated(d$pedon_key), c("pedon_key", "region", "lat", "lon")]
-for (rg in names(sort(table(gp$region), decreasing = TRUE)))
-  say("  %-16s %4d", rg, sum(gp$region == rg))
-out <- gp$pedon_key[gp$region == "outside US"]
-if (length(out))
-  say("  removing %d non-US pedons (lat/lon: %s)", length(out),
-      paste(sprintf("%.1f/%.1f", gp$lat[gp$region == "outside US"],
-                    gp$lon[gp$region == "outside US"]), collapse = ", "))
-# Pedons with no coordinates cannot be placed, and so cannot be shown to be
-# outside the US either. They stay, and the count above says how many they are.
-drop(d$region != "outside US", "inside the United States")
+## Inclusion: the NASIS country. Region, for mapping only: the state polygon
+## the coordinates fall in.
+st <- maps::map.where("state", d$lon, d$lat)
+wd <- maps::map.where("world", d$lon, d$lat)
+d$region <- ifelse(is.na(d$lat) | is.na(d$lon), "no coordinates",
+            ifelse(!is.na(st), "CONUS",
+            ifelse(!is.na(wd) & wd == "USA:Alaska", "Alaska",
+            ifelse(!is.na(wd) & wd == "USA:Hawaii", "Hawaii", "other"))))
+
+say("\nGeographic scope (pedons, by NASIS country):")
+gp <- d[!duplicated(d$pedon_key), ]
+for (cn in names(sort(table(gp$country, useNA = "ifany"), decreasing = TRUE)))
+  say("  %-24s %4d", cn, sum(gp$country %in% cn | (is.na(cn) & is.na(gp$country))))
+drop(!is.na(d$country) & d$country == "United States",
+     "NASIS country is the United States")
+stopifnot(!any(d$region == "other" & d$country == "United States"))
 
 # ---------------------------------------------------------------------------
 # 3. Gravimetric -> volumetric
@@ -256,6 +314,10 @@ usda_class <- function(cl, si, sa) {
 }
 d$Texture <- usda_class(d$clay_total, d$silt_total, d$sand_total)
 
+say("\nCovariate sources in the final table (horizons):")
+for (k in names(table(d$oc_source))) say("  organic carbon from %-18s %5d", k, sum(d$oc_source == k))
+say("  bulk density at 1/3 bar          %5d", sum(!is.na(d$bulk_density_third_bar)))
+say("  bulk density oven-dry (fallback) %5d", sum(is.na(d$bulk_density_third_bar)))
 saveRDS(d, file.path(OUT_DIR, "ldm_wide.rds"))
 say("\nWide table: %d horizons, %d pedons", nrow(d), length(unique(d$pedon_key)))
 
@@ -295,37 +357,45 @@ say("Long table: %d (horizon x suction) observations", nrow(long))
 # Splitting by horizon would leak; the split is therefore on pedon_key, and the
 # stratum is the pedon's surface-horizon texture class.
 set.seed(SEED)
-surf <- d[order(d$pedon_key, d$hzn_top), ]
+surf <- d[order(d$pedon_key, d$hzn_top, d$labsampnum), ]   # ties: labsampnum
 surf <- surf[!duplicated(surf$pedon_key), c("pedon_key", "Texture")]
 
-test_ids <- unlist(lapply(split(surf$pedon_key, surf$Texture), function(ids) {
-  k <- max(1L, round(TEST_FRAC * length(ids)))
-  if (length(ids) < 2L) return(character(0))     # singleton class stays in train
-  sample(ids, k)
-}), use.names = FALSE)
-
+## three-way, within each texture stratum: test first, then validation from
+## what remains. A stratum too small to give each partition a pedon stays in
+## training.
+assign_set <- function(ids) {
+  n <- length(ids); out <- rep("train", n)
+  if (n < 3L) return(stats::setNames(out, ids))
+  ids <- sample(ids)
+  k_te <- max(1L, round(TEST_FRAC * n)); k_va <- max(1L, round(VAL_FRAC * n))
+  out[seq_len(k_te)] <- "test"
+  out[k_te + seq_len(k_va)] <- "validation"
+  stats::setNames(out, ids)
+}
+## unname() first: unlist() would otherwise prefix every pedon key with its
+## stratum name, and the lookup below would match nothing.
+asg <- unlist(unname(lapply(split(surf$pedon_key, surf$Texture), assign_set)))
 split_tbl <- data.frame(
   pedon_key = surf$pedon_key,
   Texture   = surf$Texture,
-  set       = ifelse(surf$pedon_key %in% test_ids, "test", "train"),
+  set       = unname(asg[as.character(surf$pedon_key)]),
   stringsAsFactors = FALSE)
 saveRDS(split_tbl, file.path(OUT_DIR, "ldm_split.rds"))
 
 stopifnot(!any(duplicated(split_tbl$pedon_key)))
-stopifnot(length(intersect(split_tbl$pedon_key[split_tbl$set == "train"],
-                           split_tbl$pedon_key[split_tbl$set == "test"])) == 0L)
+stopifnot(!any(is.na(split_tbl$set)),
+          all(split_tbl$set %in% c("train", "validation", "test")))
 
 say("\nSplit (pedon level, stratified by surface texture):")
-say("  train %d pedons | test %d pedons (%.1f%% test)",
-    sum(split_tbl$set == "train"), sum(split_tbl$set == "test"),
-    100 * mean(split_tbl$set == "test"))
-no <- long$pedon_key %in% split_tbl$pedon_key[split_tbl$set == "test"]
-say("  train %d obs | test %d obs", sum(!no), sum(no))
+for (k in c("train", "validation", "test"))
+  say("  %-10s %4d pedons | %5d obs", k, sum(split_tbl$set == k),
+      sum(long$pedon_key %in% split_tbl$pedon_key[split_tbl$set == k]))
 
 say("\nTexture distribution (pedons):")
 tb <- table(split_tbl$Texture, split_tbl$set)
 for (k in rownames(tb)[order(-rowSums(tb))])
-  say("  %-18s train %4d | test %3d", k, tb[k, "train"], tb[k, "test"])
+  say("  %-18s train %4d | val %3d | test %3d", k, tb[k, "train"],
+      tb[k, "validation"], tb[k, "test"])
 
 writeLines(log_lines, file.path(OUT_DIR, "ldm_report.txt"))
 say("\nWrote outputs to %s", OUT_DIR)
