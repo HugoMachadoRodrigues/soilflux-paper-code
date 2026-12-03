@@ -11,6 +11,13 @@ sel <- readRDS(file.path(MOD, "selection.rds"))
 fact <- v$gamma == 1 & v$form == "inequality"
 chosen_cfg <- do.call(rbind, c(lapply(Filter(Negate(is.null), sel$lambda), `[`, c("head","physics","l4","l5","form","gamma")),
                                lapply(Filter(Negate(is.null), sel$s3),     `[`, c("head","physics","l4","l5","form","gamma"))))
+## amendment 3a: the cells selected before the gamma grid was extended are
+## scored as before, beside any newly selected cell (second reading of test)
+pre_a3 <- file.path(MOD, "pre_a3", "selection.rds")
+if (file.exists(pre_a3)) { s0 <- readRDS(pre_a3)
+  chosen_cfg <- unique(rbind(chosen_cfg, do.call(rbind, c(
+    lapply(Filter(Negate(is.null), s0$lambda), `[`, c("head","physics","l4","l5","form","gamma")),
+    lapply(Filter(Negate(is.null), s0$s3),     `[`, c("head","physics","l4","l5","form","gamma")))))) }
 key <- function(d) paste(d$head, d$physics, d$l4, d$l5, d$form, d$gamma)
 score_ids <- v$id[fact | key(v) %in% key(chosen_cfg)]
 message(length(score_ids), " fitted models to score on test")

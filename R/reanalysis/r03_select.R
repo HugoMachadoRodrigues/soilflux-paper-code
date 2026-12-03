@@ -5,7 +5,7 @@ rf <- list.files(file.path(MOD, "results_g"), "\\.rds$", full.names = TRUE)
 v  <- do.call(rbind, lapply(rf, readRDS))
 saveRDS(v, file.path(MOD, "validation_results_g.rds"))
 v  <- v[v$seed == 2026L, ]
-stopifnot(nrow(v) == 15L, !anyDuplicated(v$id))      # all of amended stage 1
+stopifnot(nrow(v) == 19L, !anyDuplicated(v$id))      # amended stage 1 + the 4 gamma = 0.001 cells (amendment 3a)
 v$degenerate <- v$curves_flat >= 1 | !(v$spread_ratio >= 0.5)
 pick <- function(z) { z <- z[!z$degenerate, ]; if (!nrow(z)) NULL else z[which.max(z$R2_within), ] }
 

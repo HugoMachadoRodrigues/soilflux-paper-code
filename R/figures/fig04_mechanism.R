@@ -1,8 +1,10 @@
 ## Figure 4 -- where the collapse comes from.
 ##
-## (a) the ablation (validation, monotone head, seed 2026, 30 epochs): which
-##     physics term, switched off, lets the soils separate again. One seed and
-##     30 epochs: it locates the trigger in this setting, not a mechanism.
+## (a) the ablation (validation, monotone head; amendment 3b: seeds 2026-2028,
+##     cap 300 epochs, early stopping as every other fit): which physics term,
+##     switched off, lets the soils separate again. The first, one-seed
+##     30-epoch run is drawn hollow beside it. It locates the trigger in this
+##     setting, not a mechanism.
 ## (b) the loss terms during training, gamma = 1 against gamma = 0.01, same
 ##     head and seed (2027; histories are stored for the stage-2 fits).
 source("_design.R")
@@ -13,33 +15,43 @@ MOD <- file.path(Sys.getenv("PTF_LDM_DIR",
                             unset = file.path(path.expand("~"), "ptf-ldm-build-v2")), "models")
 
 # ------------------------------------------------------------- (a) ablation
-a <- C$ablation
+a  <- C$ablation_v2$per_fit
+a0 <- C$ablation
 LBL <- c(all_on  = "all four terms (published)",
          no_S4   = "without S4 (wet plateau)",
          no_S1   = "without S1 (dry-end linearity)",
          S2S3    = "S2 and S3 only",
          data10x = "all four, data term × 10")
-a$lbl <- factor(LBL[a$cell], levels = rev(LBL))
+a$lbl  <- factor(LBL[a$cell],  levels = rev(LBL))
+a0$lbl <- factor(LBL[a0$cell], levels = rev(LBL))
 a$collapsed <- a$sd_soils < 0.01
+am <- do.call(rbind, lapply(split(a, a$cell), function(z)
+  data.frame(cell = z$cell[1], lbl = z$lbl[1], R2_within = mean(z$R2_within),
+             sd_lo = min(z$sd_soils), sd_hi = max(z$sd_soils),
+             n_coll = sum(z$collapsed), collapsed = all(z$collapsed))))
 ref <- C$validation_table
-ref <- ref$R2_within[ref$head == "monotone" & !ref$physics & ref$seed == 2026]
+ref <- mean(ref$R2_within[ref$head == "monotone" & !ref$physics & ref$seed %in% 2026:2028])
 
 pa <- ggplot(a, aes(R2_within, lbl)) +
   geom_vline(xintercept = ref, colour = PAL[["ink3"]], linewidth = 0.4, linetype = "22") +
   geom_vline(xintercept = 0, colour = PAL[["rule"]], linewidth = 0.4) +
-  geom_segment(aes(x = 0, xend = R2_within, yend = lbl,
+  geom_segment(data = am, aes(x = 0, xend = R2_within, yend = lbl,
                    colour = collapsed), linewidth = 0.5) +
-  geom_point(aes(colour = collapsed), size = 2.2) +
-  geom_text(aes(label = sprintf("SD between soils %.3f", sd_soils),
-                x = pmax(R2_within, 0) + 0.03), hjust = 0, size = 2.1,
+  geom_point(data = a0, aes(R2_within, lbl), shape = 23, size = 1.9, stroke = 0.45,
+             colour = PAL[["ink3"]], fill = NA) +
+  geom_point(aes(colour = collapsed), size = 1.9, alpha = 0.85) +
+  geom_text(data = am, aes(label = sprintf("SD between soils %s; collapsed %d of 3",
+                                           ifelse(sd_hi < 0.01, sprintf("%.4f–%.4f", sd_lo, sd_hi),
+                                                  sprintf("%.3f–%.3f", sd_lo, sd_hi)), n_coll),
+                x = 0.64), hjust = 0, size = 2.05,
             family = FONT, colour = PAL[["ink2"]]) +
   scale_colour_manual(values = c(`TRUE` = PAL[["flag"]], `FALSE` = PAL[["hard"]])) +
-  lab(ref - 0.01, 5.45, "no physics,\n80 epochs", size = 2.05, colour = PAL[["ink2"]],
-      hjust = 1, vjust = 0) +
-  scale_x_continuous(limits = c(-0.25, 0.85), breaks = seq(-0.2, 0.6, 0.2)) +
+  lab(ref - 0.01, 0.45, "no physics, mean of 3 seeds", size = 2.05, colour = PAL[["ink2"]],
+      hjust = 1, vjust = 0.5) +
+  scale_x_continuous(limits = c(-0.25, 1.12), breaks = seq(-0.2, 0.6, 0.2)) +
   coord_cartesian(clip = "off") +
   labs(title = "a   Removing S1 is enough to separate the soils",
-       subtitle = "Validation, monotone head, one seed, 30 epochs. Red: collapsed (SD < 0.01)",
+       subtitle = "Validation, monotone head. Points: seeds 2026–2028, 300-epoch cap, line to their mean;\nhollow: the first run (one seed, 30 epochs). Red: collapsed (between-soil SD < 0.01).",
        x = "within-suction R²  (validation)", y = NULL) +
   theme_fig() + theme(axis.text.y = element_text(colour = PAL[["ink"]], size = 7.4),
                       panel.grid.major.y = element_blank())
@@ -71,7 +83,7 @@ pb <- ggplot(h, aes(epoch, value, colour = term)) +
 
 fig <- pa / pb + plot_layout(heights = c(0.95, 1)) +
   plot_annotation(caption = paste0(
-    "S1: zero second difference of θ in pF 5–7.6; S2: θ(6.2) ≥ 0; S3: θ(7.6) ≤ 0; S4: flat θ in pF −2 to −0.3. The ablation is one seed at 30 epochs and\n",
-    "shows which term triggers the collapse in this setting, not why it does."),
+    "S1: zero second difference of θ in pF 5–7.6; S2: θ(6.2) ≥ 0; S3: θ(7.6) ≤ 0; S4: flat θ in pF −2 to −0.3.\n",
+    "The ablation shows which term triggers the collapse in this setting, not why it does."),
     theme = theme_fig())
 save_fig(fig, "fig04_mechanism", 7.2, 5.2)

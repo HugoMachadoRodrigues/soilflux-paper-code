@@ -19,11 +19,16 @@ suppressPackageStartupMessages({
 BASE_FONT <- "Avenir Next"
 if (!any(systemfonts::system_fonts()$family == BASE_FONT)) BASE_FONT <- "Helvetica Neue"
 
-register_variant(name = "fig_reg",  family = BASE_FONT, weight = "normal")
-register_variant(name = "fig_med",  family = BASE_FONT, weight = "medium")
-register_variant(name = "fig_semi", family = BASE_FONT, weight = "semibold")
-
-FONT <- "fig_reg"; FONT_M <- "fig_med"; FONT_S <- "fig_semi"
+## The variants are registered under the names the system itself gives these
+## faces, so that both devices find the same type: ragg (PNG) reads the
+## systemfonts registry, cairo_pdf (PDF) resolves the name through fontconfig.
+## With private names (as before) cairo_pdf silently fell back to Verdana,
+## which is wider, and long titles were clipped in the PDFs.
+FONT   <- BASE_FONT
+FONT_M <- paste(BASE_FONT, "Medium")
+FONT_S <- paste(BASE_FONT, if (BASE_FONT == "Avenir Next") "Demi Bold" else "Bold")
+register_variant(name = FONT_M, family = BASE_FONT, weight = "medium")
+register_variant(name = FONT_S, family = BASE_FONT, weight = "semibold")
 
 ## ---- colour -----------------------------------------------------------------
 PAL <- c(
@@ -101,7 +106,12 @@ lab <- function(x, y, text, size = 2.6, family = FONT, colour = PAL[["ink"]],
 save_fig <- function(p, name, w, h, dir = ".") {
   ggsave(file.path(dir, paste0(name, ".png")), p, width = w, height = h,
          units = "in", dpi = 400, device = ragg::agg_png, bg = "white")
-  ggsave(file.path(dir, paste0(name, ".pdf")), p, width = w, height = h,
-         units = "in", device = cairo_pdf, bg = "white")
+  ## written to a temporary file and copied, then checked: overwriting a PDF in
+  ## a synced folder (OneDrive) occasionally left an empty file
+  tmp <- tempfile(fileext = ".pdf")
+  ggsave(tmp, p, width = w, height = h, units = "in", device = cairo_pdf, bg = "white")
+  out <- file.path(dir, paste0(name, ".pdf"))
+  stopifnot(file.size(tmp) > 0, file.copy(tmp, out, overwrite = TRUE),
+            file.size(out) == file.size(tmp))
   message(sprintf("  %s  %.1f x %.1f in", name, w, h))
 }

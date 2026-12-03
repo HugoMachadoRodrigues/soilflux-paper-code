@@ -28,8 +28,11 @@ FITS <- c(
   mono_g001   = "monotone_phys_l4-1000_l5-1000_in_g0.01_s2026",
   mono_g1     = "monotone_phys_l4-1000_l5-1000_in_s2026",
   mono_eq001  = "monotone_phys_l4-1000_l5-1000_eq_g0.01_s2026",
+  mono_g0001  = "monotone_phys_l4-1000_l5-1000_in_g0.001_s2026",   # gamma*, amendment 3a
+  mono_eq0001 = "monotone_phys_l4-1000_l5-1000_eq_g0.001_s2026",
   int_nophys  = "integral_nophys_l4-1000_l5-1000_in_s2026",
   int_g001    = "integral_phys_l4-1000_l5-1000_in_g0.01_s2026",
+  int_g0001   = "integral_phys_l4-1000_l5-1000_in_g0.001_s2026",
   int_g1      = "integral_phys_l4-1000_l5-1000_in_s2026",
   sig_nophys  = "sigmoid_nophys_l4-1000_l5-1000_in_s2026",
   sig_g1      = "sigmoid_phys_l4-1000_l5-1000_in_s2026")
@@ -79,6 +82,7 @@ saveRDS(list(
   ablation = do.call(rbind, lapply(c("ablation_results", "ablation_S2S3",
                                      "ablation_data10x", "ablation_no_S4"),
     function(f) readRDS(file.path(MOD, "ablation", paste0(f, ".rds"))))),
+  ablation_v2 = readRDS(file.path(MOD, "ablation_v2_summary.rds")),   # amendment 3b (r03c)
   n_sets = c(train = length(unique(tr$PEDON_ID)), validation = length(unique(va$PEDON_ID)),
              test = length(unique(te$PEDON_ID)))),
   "cache.rds")

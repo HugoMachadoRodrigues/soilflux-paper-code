@@ -3,6 +3,10 @@
 source("_common.R")
 v <- readRDS(file.path(MOD, "validation_results_g.rds"))
 jobs <- readRDS(file.path(MOD, "stage2_jobs.rds"))
+## amendment 3a: cells selected before the gamma grid was extended stay in the
+## summary beside any newly selected cell
+pre_a3 <- file.path(MOD, "pre_a3", "stage2_jobs.rds")
+if (file.exists(pre_a3)) jobs <- unique(rbind(jobs, readRDS(pre_a3)))
 key <- function(d) paste(d$head, d$physics, d$l4, d$l5, d$form, d$gamma)
 v <- v[key(v) %in% key(jobs), ]
 v$degenerate <- v$curves_flat >= 1 | !(v$spread_ratio >= 0.5)

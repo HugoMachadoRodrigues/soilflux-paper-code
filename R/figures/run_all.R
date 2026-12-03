@@ -10,7 +10,7 @@
 if (file.exists("cache.rds")) message("cache present, skipping _cache.R") else
   source("_cache.R", local = new.env())
 figs <- sort(list.files(".", pattern = "^fig[0-9]+_.*\\.R$"))
-stopifnot(length(figs) == 6L)
+stopifnot(length(figs) == 7L)
 for (f in figs) { message("drawing ", f); source(f, local = new.env()) }
 source("tables.R", local = new.env())
 message("\n", length(figs), " figures and the tables written to ", normalizePath("."))

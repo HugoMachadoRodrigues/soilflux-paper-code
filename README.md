@@ -68,6 +68,14 @@ A rebuild can therefore be compared with the one the manuscript used.
 The Rosetta benchmark parameters come from the USDA-ARS Rosetta service,
 through `soilDB::ROSETTA()`, at run time, for the same reason.
 
+The external check of the dry end (`r06`) uses the dewpoint and evaporation
+measurements of Hohenbrink et al. (2023), *Soil hydraulic characteristics in
+a wide range of saturation and soil properties*, GFZ Data Services,
+<https://doi.org/10.5880/fidgeo.2023.012>, licensed **CC BY 4.0**. `r06`
+downloads the archive from GFZ at run time and stops unless its SHA-256
+matches the value fixed in `PROTOCOL.md`; the data are not redistributed
+here. Unpacking it needs the `7z` command-line tool.
+
 The MIT licence below covers **this code only**. It makes no claim over the
 soil data, which are in the public domain, nor over the soilFlux package,
 which has its own licence.
@@ -99,26 +107,29 @@ Run them in this order:
 |---|---|---|---|
 | 1 | `r01_build_ldm_dataset.R` | downloads and filters the dataset and writes the pedon-level train/validation/test split | internet |
 | 2 | `PTF_STAGE=1 Rscript r02_fit.R` | stage 1, seed 2026: the factorial of output head × physics, the penalty scale γ, and the S3 form; fits on train, scores on validation | 1 |
-| 3 | `r02b_ablation.R` | diagnostic: switches the physics terms off one at a time (validation only) | 1 |
+| 3 | `r02b_ablation.R` | diagnostic: switches the physics terms off one at a time, seed 2026, 30 epochs (validation only) | 1 |
+| 3b | `r02c_ablation_seeds.R`, then `r03c_ablation_summary.R` | the same ablation at seeds 2026–2028 under the full training regime (amendment 3), and its summary | 1 |
 | 4 | `r03_select.R` | applies the selection rules of `PROTOCOL.md` to the validation table and writes the stage-2 job list | 2 |
 | 5 | `PTF_STAGE=2 Rscript r02_fit.R` | stage 2: the selected configurations with seeds 2027 and 2028 | 4 |
 | 6 | `r03b_seeds.R` | summarises stage 2 over the three seeds, still on validation | 5 |
-| 7 | `r04_test.R` | **the only script that reads the test partition.** Scores the configurations already selected, once, with Rosetta 3 as reference | 6, internet |
+| 7 | `r04_test.R` | **the only script that reads the test partition.** Scores the configurations already selected, with Rosetta 3 as reference. Run once before amendment 3 and once after; the second run reproduces every row of the first and adds the newly selected cells | 6, internet |
 | 8 | `r05_rosetta_audit.R` | audits Rosetta on the same dense-curve terms as the networks | 7, internet |
+| 9 | `r06_dry_end.R` | scores every fitted model, unchanged, and Rosetta 3 on the external dewpoint data above pF 4.2 | 7, internet, `7z` |
 
 `r02_fit.R` and `r02b_ablation.R` write one result file per fit and skip fits
 whose result already exists, so they resume where they stopped if
 interrupted.
 
-**The protocol.** `PROTOCOL.md` holds the selection rules and two
+**The protocol.** `PROTOCOL.md` holds the selection rules and three
 amendments. The rules were written before the fits they govern, and each
 amendment is dated and says what had and had not been seen when it was
-written. Amendment 2 is marked as not pre-registered. The protocol is part
+written. No amendment was pre-registered; amendment 3 was written after the
+test partition had been scored once. The protocol is part
 of the record: read it before the results.
 
 ## The figures and tables
 
-`R/figures/` draws the six figures and writes the tables of the manuscript.
+`R/figures/` draws the seven figures and writes the tables of the manuscript.
 Run it from inside that directory, with the same `PTF_LDM_DIR`:
 
 ```sh
@@ -135,6 +146,7 @@ cd R/figures && PTF_LDM_DIR=/path/to/it Rscript run_all.R
 | `fig04_mechanism.R` | the ablation, and the loss terms during training |
 | `fig05_test.R` | the test-set comparison, with Rosetta 3 |
 | `fig06_physics.R` | the physical audit along the curve |
+| `fig07_dry_end.R` | the dry end against the external dewpoint measurements |
 | `tables.R` | the manuscript tables, as CSV |
 
 Only `_cache.R` needs TensorFlow, and `run_all.R` skips it once `cache.rds`

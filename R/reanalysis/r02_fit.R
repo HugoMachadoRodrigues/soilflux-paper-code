@@ -26,8 +26,9 @@ job <- function(head, physics, gamma = 1, form = "inequality", l4 = 1000,
 ## fitted before the amendment; their saved models are re-scored, not refitted.
 jobs <- if (STAGE == 1L) rbind(
   do.call(rbind, lapply(c("monotone", "integral", "sigmoid"), function(h)
-    rbind(job(h, FALSE), job(h, TRUE, 1), job(h, TRUE, 0.1), job(h, TRUE, 0.01)))),
-  do.call(rbind, lapply(c(1, 0.1, 0.01), function(g)
+    rbind(job(h, FALSE), job(h, TRUE, 1), job(h, TRUE, 0.1), job(h, TRUE, 0.01),
+          job(h, TRUE, 0.001)))),                     # 0.001: amendment 3
+  do.call(rbind, lapply(c(1, 0.1, 0.01, 0.001), function(g)
     job("monotone", TRUE, g, "equality")))
 ) else readRDS(file.path(MOD, "stage2_jobs.rds"))
 

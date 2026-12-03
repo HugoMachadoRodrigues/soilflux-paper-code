@@ -161,3 +161,139 @@ of the models folder). Rosetta parameters come from the USDA ROSETTA web API
 r04: same horizons, pF grid and thresholds as the network audit. r04's own
 Rosetta audit used parameter-based definitions and is not comparable. Reads
 test predictors only; nothing is chosen.
+
+## Amendment 3 (2026-12-02, about 17:50, after the test partition was scored)
+**Not pre-registered.** Written after r04 and r05 had scored the test
+partition and after the manuscript had been drafted from those results. It
+answers two objections a reader can raise against the design as run, and adds
+an external check of the dry end. Nothing reported so far is withdrawn or
+re-run under different rules; everything below is added to it.
+
+**(a) The gamma grid is extended to 0.001.** gamma* = 0.01 was the smallest
+value tried, so the selected weight sat at the edge of the grid. One fit per
+stage-1 physics cell at gamma = 0.001: monotone, integral and sigmoid heads
+(inequality form) and the monotone head with the S3 equality form; seed 2026,
+cap 300 epochs, everything else as in stage 1. The no-physics fit of each head
+is the limit gamma = 0, so with this extension the grid {0, 0.001, 0.01, 0.1,
+1} has no open lower edge.
+* The selection rules are applied unchanged (r03) to the enlarged stage-1
+  table.
+* If gamma* does not change, nothing else is fitted and the test results
+  stand as reported.
+* If gamma* moves to 0.001 for a head (or form), that cell is replicated at
+  seeds 2027 and 2028 and scored on the test partition. **That is a second
+  reading of the test partition, after the first was seen**; it is reported
+  as such, beside the gamma = 0.01 test results, which stay in the article.
+
+**(b) The ablation is repeated with the training regime of every other fit.**
+The original ablation used one seed and 30 epochs. It is repeated for all
+five cells at seeds 2026, 2027 and 2028, with the cap of 300 epochs and the
+same early stopping as r02 (validation every 5 epochs, patience 5 checks,
+best weights restored). Validation only; the test partition is not read.
+The 30-epoch ablation stays in the record (models/ablation/) and the new one
+is written to models/ablation_v2/. The question is unchanged: which term,
+switched off, prevents the collapse. The answer is read from the spread
+across soils (SD at pF 2.5) and the spread ratio, over three seeds.
+
+**(c) External check of the dry end.** The Lab Data Mart has no measurement
+drier than pF 4.18, so the predicted dry end (pF 4.2-7.6) has not been
+compared with data. An external dataset with measured water content above
+pF 4.2 and the five predictors will be sought, subject to: public online
+access, a licence that allows the use, measured (not estimated) water
+contents with a stated suction. The dataset, its filters and the metrics are
+fixed in a note below **before** any prediction is computed on it. The models
+are used as fitted: no refit, no recalibration, no selection on these data.
+
+**Amendment 3 fits started 2026-12-02 about 17:55**: the four gamma = 0.001
+stage-1 fits (r02_fit.R, one worker) and the 15 ablation fits
+(r02c_ablation_seeds.R, two workers). The r03 outputs as they stood before
+amendment 3 (validation_results_g, selection, stage2_jobs, seed_summary) are
+kept in models/pre_a3/.
+
+**Note to amendment 3c, the dry-end dataset (2026-12-02, shortly before 18:00,
+written before any prediction on it was computed).**
+* **Data.** Hohenbrink, T. L., et al. (2023): Soil hydraulic characteristics
+  in a wide range of saturation and soil properties. GFZ Data Services,
+  https://doi.org/10.5880/fidgeo.2023.012, CC BY 4.0 (stated in the data
+  description and in the DataCite record). Undisturbed 250 cm3 rings from
+  German research institutions; drying branch by HYPROP evaporation, dry end
+  by WP4C dewpoint (pF 4.0-6.3). Units as documented: theta cm3 cm-3, pF =
+  log10(cm), BD g cm-3, Corg % mass, texture % mass with USDA fractions
+  supplied. Retrieved at run time by r06; the 7z archive is checked against
+  SHA-256 8aa1630d...41e68e. Independent of the NCSS data.
+* **Samples.** Every sample with USDA sand/silt/clay, BD and Corg present and
+  at least one WP4 point at pF > 4.2: 429 samples, 1,177 dry-end points
+  (pF 4.2-5: 395; 5-5.5: 204; 5.5-6.3: 578). Eight samples have a
+  predictor slightly outside the range of the training partition (sand 7,
+  silt 2, BD 1; the min-max scaling extrapolates linearly); they are kept in
+  the primary set and excluded in a third, sensitivity set. No observation
+  is removed for its value.
+* **Primary set:** all 429 samples, theta as reported (per core volume).
+  **Sensitivity set:** samples whose stone content is recorded and <= 5 %
+  (164), because stones lower theta per core volume while the NCSS data are
+  fine earth.
+* **Transfer reference.** For the same samples, the HYPROP drying curve
+  interpolated (linear in pF, inside each sample's measured range only) at
+  the seven NCSS suctions up to pF 3.8. This measures how well the models
+  transfer to these soils where they were trained, so that the dry-end error
+  can be read against it.
+* **Models.** Every fit r04 scored (all seeds), any cell added by amendment 3a,
+  and Rosetta 3 with bulk density (H3) from the USDA ROSETTA API, all
+  evaluated at the measured pF of each point. No refit, no recalibration,
+  nothing selected.
+* **Metrics**, at dry-end points (pF > 4.2), overall and by band (4.2-5,
+  5-5.5, 5.5-6.3): bias (predicted minus measured), RMSE, MAE, pooled R2, and
+  the share of predictions below zero. Paired differences between models
+  in RMSE and bias, with 95 % intervals from 1,000 bootstrap resamples of
+  samples (all points of a sample kept together), seed 2026.
+
+**r06 run 2026-12-02 18:01** on the 23 fits r04 scored and Rosetta 3 (H3); it
+will be run again, unchanged, once the amendment-3a fits exist, to add them.
+The first run's output is kept as models/dry_end_results_run1.rds.
+**r06 re-run 2026-12-02 18:40** only to also save the list of samples outside
+the training range; the metric table and the bootstrap are identical to the
+first run.
+
+**Pipeline for amendment 3a and 3b (2026-12-02, about 22:00).** Written while
+the last gamma = 0.001 fit (monotone, S3 equality) was still running and
+after the validation scores of the other three gamma = 0.001 fits had been
+read from their result files (monotone and integral: not degenerate and above
+their gamma = 0.01 fits in within-suction R2; sigmoid: collapsed). Code changes
+only; no rule changes:
+* r03_select.R expects 19 stage-1 fits instead of 15 (the four 0.001 cells).
+* r03b_seeds.R and r04_test.R keep the configurations selected before the
+  amendment (read from models/pre_a3/) beside any newly selected one, so the
+  gamma = 0.01 results stay in the record as the amendment requires. r04
+  re-scores those fits on the same records with the same bootstrap seed; their
+  rows must come out identical to models/pre_a3/test_results.rds, which is
+  checked before anything is reported.
+* r03c_ablation_summary.R summarises models/ablation_v2/ over seeds (validation
+  only); a fit counts as collapsed when its between-soil SD at pF 2.5 is below
+  0.01, the threshold used for the first ablation.
+* figures_v3: Figure 4a and Table 4 show the three-seed ablation, with the
+  first one-seed, 30-epoch run drawn beside it.
+
+**Amendment 3 run log (2026-12-02 to 2026-12-03).**
+* The chain that was to run r03 after stage 1 failed at once: it called r03
+  without PTF_LDM_DIR, so r03 tried to write to a directory that does not
+  exist and stopped before writing anything. Re-run with the variable set.
+* r03 (2026-12-02, 23:53) on the 19 stage-1 fits: gamma* = 0.001 for
+  the monotone and the signed head (validation within-suction R2 0.6073 and
+  0.5959), none for the sigmoid head (all degenerate); S3 form recommended:
+  inequality (equality at its own gamma* = 0.001 lost 0.018 of pooled R2).
+  r03 flags 0.001 as the edge of the grid; it is the smallest positive scale,
+  and the fit without physics (gamma = 0) scored lower for both heads.
+* Stage 2 fitted the three new cells (monotone inequality, monotone
+  equality, signed; gamma = 0.001) at seeds 2027 and 2028; the cells fitted
+  before the amendment were skipped as done.
+* r03 was run a second time after stage 2 (2026-12-03, 04:20), only to rebuild
+  validation_results_g.rds from all result files (its selection uses seed
+  2026 alone and printed the same output); then r03b, r04 and r06.
+* r04: the 27 rows of models/pre_a3/test_results.rds were reproduced exactly
+  (largest absolute difference 0); the nine gamma = 0.001 fits were added.
+  This is the second reading of the test partition the amendment provides
+  for; both readings are reported.
+* r06: re-run unchanged; it picked up the gamma = 0.001 fits.
+* r02c / r03c: all 15 ablation fits finished; summary in
+  models/ablation_v2_summary.rds. all_on and no_S4 collapsed at 3 of 3
+  seeds; no_S1, S2S3 and data10x separated at 3 of 3.

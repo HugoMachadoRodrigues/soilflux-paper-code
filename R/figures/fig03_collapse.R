@@ -5,7 +5,7 @@
 ## (a) every common test horizon, seed-2026 fits, drawn over the domain the
 ##     model is asked about; the observed spread is the grey cloud of points.
 ## (b, c) VALIDATION results over the weight scale gamma, every seed fitted:
-##     gamma = 1 and 0.01 have three seeds (stage 2), 0.1 has one.
+##     gamma = 1, 0.01 and 0.001 have three seeds (stage 2), 0.1 has one.
 source("_design.R")
 suppressPackageStartupMessages(library(patchwork))
 
@@ -19,7 +19,7 @@ long_curves <- function(k, lbl) {
   data.frame(model = lbl, id = rep(rownames(m), each = length(PF)),
              pF = rep(PF, nrow(m)), theta = as.vector(t(m)))
 }
-LBL <- c(mono_nophys = "no physics", mono_g001 = "physics weights × 0.01",
+LBL <- c(mono_nophys = "no physics", mono_g0001 = "physics weights × 0.001 (selected)",
          mono_g1 = "published weights (× 1)")
 d <- do.call(rbind, Map(long_curves, names(LBL), LBL))
 d$model <- factor(d$model, levels = LBL)
@@ -73,7 +73,7 @@ gpanel <- function(y, ylab, ttl, ylim, extra = NULL) {
                position = position_jitter(width = 0.03, height = 0, seed = 2)) +
     scale_shape_manual(values = c(`FALSE` = 16, `TRUE` = 21)) +
     scale_colour_manual(values = HEADC) +
-    scale_x_log10(breaks = c(0.01, 0.1, 1), labels = c("0.01", "0.1", "1\npublished"),
+    scale_x_log10(breaks = c(0.001, 0.01, 0.1, 1), labels = c("0.001", "0.01", "0.1", "1\npublished"),
                   expand = expansion(mult = 0.12)) +
     coord_cartesian(ylim = ylim) +
     labs(title = ttl, x = "physics weight scale  γ", y = ylab) + theme_fig()
@@ -81,11 +81,11 @@ gpanel <- function(y, ylab, ttl, ylim, extra = NULL) {
 r0 <- ref$R2_within[ref$head == "monotone"]
 pb <- gpanel("R2_within", "within-suction R²  (validation)",
              "b   Accuracy returns only as the weights shrink", c(-0.4, 0.65)) +
-  lab(0.0105, r0 + 0.045, "dashed: same head, no physics", size = 2.1,
+  lab(0.0125, r0 + 0.045, "dashed: same head, no physics", size = 2.1,
       colour = PAL[["ink2"]], hjust = 0) +
   lab(0.09, 0.47, "monotone", size = 2.3, colour = HEADC[["monotone"]], family = FONT_M, hjust = 1) +
   lab(0.09, -0.08, "integral", size = 2.3, colour = HEADC[["integral"]], family = FONT_M, hjust = 1) +
-  lab(0.0105, -0.13, sprintf("sigmoid head with physics:\nR² %.1f at every γ (off scale)",
+  lab(0.00105, -0.13, sprintf("sigmoid head with physics:\nR² %.1f at every γ (off scale)",
                              mean(ph$R2_within[ph$head == "sigmoid"])),
       size = 2.1, colour = PAL[["ink2"]], hjust = 0, vjust = 1)
 pc <- gpanel("spread_ratio", "SD(predicted) / SD(observed), pF 2.5",
@@ -93,14 +93,14 @@ pc <- gpanel("spread_ratio", "SD(predicted) / SD(observed), pF 2.5",
              extra = annotate("rect", xmin = 0, xmax = Inf, ymin = -Inf, ymax = 0.5,
                               fill = PAL[["flag"]], alpha = 0.06)) +
   geom_hline(yintercept = 0.5, colour = PAL[["flag"]], linewidth = 0.35) +
-  lab(0.0105, 0.30, "below 0.5: degenerate\n(rule set before any γ < 1 fit)", size = 2.1,
+  lab(0.00105, 0.30, "below 0.5: degenerate\n(rule set before any γ < 1 fit)", size = 2.1,
       colour = PAL[["flag"]], hjust = 0, vjust = 1) +
-  lab(0.0105, 0.97, "open circles: degenerate fits", size = 2.1, colour = PAL[["ink2"]],
+  lab(0.00105, 0.97, "open circles: degenerate fits", size = 2.1, colour = PAL[["ink2"]],
       hjust = 0, vjust = 1)
 
 fig <- pa / (pb | pc) + plot_layout(heights = c(1, 1.05)) +
   plot_annotation(caption = paste0(
-    "b, c: validation partition, one point per fitted seed (three seeds at γ = 1 and 0.01, one at 0.1); lines join the means. γ multiplies all four physics\n",
-    "weights together, keeping the published ratios. The grid stops at 0.01, so the best γ found is at its edge."),
+    "b, c: validation partition, one point per fitted seed (three seeds at γ = 1, 0.01 and 0.001, one at 0.1); lines join the means. γ multiplies all four physics\n",
+    "weights together, keeping the published ratios. γ = 0 is the no-physics fit (dashed), so the best γ, 0.001, lies inside the grid."),
     theme = theme_fig())
 suppressWarnings(save_fig(fig, "fig03_collapse", 7.2, 5.6))

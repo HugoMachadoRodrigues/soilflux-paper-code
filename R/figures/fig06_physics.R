@@ -12,19 +12,19 @@ suppressPackageStartupMessages(library(patchwork))
 C    <- readRDS("cache.rds")
 PF   <- C$pf
 MEAS <- range(C$obs_test$pF)
-por  <- C$horizons$porosity[match(rownames(C$curves$mono_g001), C$horizons$labsampnum)]
+por  <- C$horizons$porosity[match(rownames(C$curves$mono_g0001), C$horizons$labsampnum)]
 stopifnot(!anyNA(por))
 
 MODS <- c(mono_nophys = "monotone, no physics",
-          mono_g001   = "monotone, γ = 0.01",
-          mono_eq001  = "monotone, γ = 0.01, S3 equality",
+          mono_g0001  = "monotone, γ = 0.001",
+          mono_eq0001 = "monotone, γ = 0.001, S3 equality",
           rosetta3    = "Rosetta 3 (texture + bulk density)")
 MC <- setNames(c(PAL[["ink"]], PAL[["hard"]], PAL[["soft"]], PAL[["ink3"]]), MODS)
 LT <- setNames(c("solid", "solid", "solid", "22"), MODS)
 
 share <- do.call(rbind, lapply(names(MODS), function(k) {
   m <- C$curves[[k]]
-  stopifnot(identical(rownames(m), rownames(C$curves$mono_g001)))
+  stopifnot(identical(rownames(m), rownames(C$curves$mono_g0001)))
   data.frame(model = MODS[[k]], pF = PF,
              neg = 100 * colMeans(m < -1e-3),
              over = 100 * colMeans(m > por * 1.05))
@@ -57,7 +57,7 @@ pb <- pb + geom_text(data = end, aes(x = 7.7, y = y, label = model), hjust = 0,
 pa <- pa + theme(plot.margin = margin(4, 118, 4, 4))
 
 # --------------------------------------------------------- (c) one horizon
-i   <- match(C$pick, rownames(C$curves$mono_g001))
+i   <- match(C$pick, rownames(C$curves$mono_g0001))
 POR <- por[i]
 ex  <- do.call(rbind, lapply(names(MODS), function(k)
   data.frame(model = MODS[[k]], pF = PF, theta = C$curves[[k]][i, ])))

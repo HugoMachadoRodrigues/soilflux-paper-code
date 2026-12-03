@@ -1,7 +1,7 @@
 ## Figure 1 -- what the monotone-integral head does, and what it does not.
 ##
 ## Every curve is real output of the selected model (monotone head, gamma =
-## 0.01, seed 2026) for one test horizon, a Loam chosen by rule as the one
+## 0.001, seed 2026) for one test horizon, a Loam chosen by rule as the one
 ## closest to the median curve of its class (see _cache.R). The shaded area in
 ## (b) and the drop it causes in (c) are the same number drawn twice, because
 ## that identity is the architecture. Panel (c) also shows what the
@@ -10,8 +10,8 @@ source("_design.R")
 suppressPackageStartupMessages(library(patchwork))
 
 C  <- readRDS("cache.rds")
-i  <- match(C$pick, rownames(C$curves$mono_g001))
-m1 <- data.frame(pF = C$pf, theta = C$curves$mono_g001[i, ])
+i  <- match(C$pick, rownames(C$curves$mono_g0001))
+m1 <- data.frame(pF = C$pf, theta = C$curves$mono_g0001[i, ])
 s1 <- data.frame(pF = (m1$pF[-1] + m1$pF[-nrow(m1)]) / 2,
                  s  = -diff(m1$theta) / diff(m1$pF))
 obs <- C$obs_test[C$obs_test$labsampnum == C$pick, ]
@@ -47,7 +47,7 @@ pa <- ggplot() + xlim(0, 146) + ylim(0, 100) +
   lab(45, 42, "shared trunk", size = 2.2, colour = PAL[["ink2"]]) +
   ar(54.5, 53, 61, 72) + ar(54.5, 41, 61, 26) +
   bx(76, 78, 35, 20) +
-  lab(76, 83, "θₛ", size = 3.1, family = FONT_M) +
+  lab(76, 83, "theta[s]", size = 3.1, family = FONT_M, parse = TRUE) +
   lab(76, 72, "saturated water content", size = 2.2, colour = PAL[["ink2"]]) +
   bx(76, 24, 35, 30, border = PAL[["hard"]], lw = 0.6) +
   lab(76, 33, "s(t)  at K knots", size = 2.55, family = FONT_M, colour = PAL[["hard"]]) +
@@ -98,7 +98,7 @@ pc <- ggplot(m1, aes(pF, theta)) + meas_band +
              fill = "white", colour = PAL[["ink"]], stroke = 0.45) +
   annotate("segment", x = -2, xend = PF_STAR, y = TS, yend = TS,
            colour = PAL[["ink3"]], linewidth = 0.35, linetype = "22") +
-  lab(-1.8, TS + 0.03, "θₛ", size = 2.9, family = FONT_M, hjust = 0) +
+  lab(-1.8, TS + 0.03, "theta[s]", size = 2.9, family = FONT_M, hjust = 0, parse = TRUE) +
   lab(PF_STAR + 0.25, (TS + th_star) / 2 + 0.03,
       sprintf("this drop is\nthat same area\n(%.3f)", area), size = 2.4,
       colour = PAL[["hard"]], family = FONT_M, hjust = 0) +
@@ -111,7 +111,7 @@ pc <- ggplot(m1, aes(pF, theta)) + meas_band +
 
 fig <- pa / (pb | pc) + plot_layout(heights = c(1, 1.32)) +
   plot_annotation(caption = sprintf(
-    "One test horizon (%s, %s), selected model: monotone head, physics weights x 0.01, seed 2026. Circles: its measured points. Grey band: the\nsuctions measured anywhere in the data (pF %.1f to %.1f); outside it the curve is extrapolated.",
+    "One test horizon (%s, %s), selected model: monotone head, physics weights × 0.001, seed 2026. Circles: its measured points. Grey band: the\nsuctions measured anywhere in the data (pF %.1f to %.1f); outside it the curve is extrapolated.",
     C$horizons$Texture[match(C$pick, C$horizons$labsampnum)], C$pick, MEAS[1], MEAS[2]),
     theme = theme_fig())
 save_fig(fig, "fig01_architecture", 7.2, 5.1)

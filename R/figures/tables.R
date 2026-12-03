@@ -62,12 +62,26 @@ ag$configuration <- lbl(ag$configuration)
 ag <- ag[order(-ag$R2_pooled), ]
 write.csv(ag, "tables/table3_test.csv", row.names = FALSE)
 
-## Table 4 -- ablation (validation, seed 2026, 30 epochs)
-a <- C$ablation
+## Table 4 -- ablation (validation). Amendment 3b: seeds 2026-2028, cap 300
+## epochs, early stopping as in r02; beside it the first, one-seed 30-epoch run.
+a  <- C$ablation_v2$summary
+a0 <- C$ablation[match(a$cell, C$ablation$cell), ]
+stopifnot(identical(a0$cell, a$cell), all(a$n_seeds == 3L))
 write.csv(data.frame(cell = a$cell, lambda3 = a$l3, lambda6 = a$l6, data_x10 = a$data10,
-                     R2_pooled = f3(a$R2_pooled), R2_within = f3(a$R2_within),
-                     sd_between_soils = round(a$sd_soils, 4),
-                     curves_over_porosity_pct = round(a$curves_over_por, 1)),
+                     n_seeds = a$n_seeds, n_collapsed = a$n_collapsed,
+                     n_degenerate = a$n_degenerate,
+                     R2_within_mean = round(a$R2_within_mean, 4),
+                     R2_within_sd = round(a$R2_within_sd, 4),
+                     R2_pooled_mean = round(a$R2_pooled_mean, 4),
+                     sd_between_soils_mean = round(a$sd_soils_mean, 4),
+                     sd_between_soils_min = round(tapply(C$ablation_v2$per_fit$sd_soils,
+                       C$ablation_v2$per_fit$cell, min)[a$cell], 4),
+                     sd_between_soils_max = round(tapply(C$ablation_v2$per_fit$sd_soils,
+                       C$ablation_v2$per_fit$cell, max)[a$cell], 4),
+                     spread_ratio_mean = round(a$spread_ratio_mean, 3),
+                     best_epoch_mean = round(a$best_epoch_mean, 1),
+                     R2_within_30ep = round(a0$R2_within, 4),
+                     sd_between_soils_30ep = round(a0$sd_soils, 4)),
           "tables/table4_ablation.csv", row.names = FALSE)
 
 for (f in list.files("tables", full.names = TRUE)) { cat("\n==", f, "\n"); print(read.csv(f)) }

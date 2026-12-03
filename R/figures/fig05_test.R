@@ -14,11 +14,14 @@ bt <- C$test$boot_R2
 cfg_of <- function(m) {
   m <- sub("_s20[0-9]{2}$", "", m)
   c("monotone_nophys_l4-1000_l5-1000_in"       = "monotone, no physics",
-    "monotone_phys_l4-1000_l5-1000_in_g0.01"   = "monotone, γ = 0.01  (selected)",
+    "monotone_phys_l4-1000_l5-1000_in_g0.001"  = "monotone, γ = 0.001  (selected)",
+    "monotone_phys_l4-1000_l5-1000_eq_g0.001"  = "monotone, γ = 0.001, S3 equality",
+    "monotone_phys_l4-1000_l5-1000_in_g0.01"   = "monotone, γ = 0.01  (first reading)",
     "monotone_phys_l4-1000_l5-1000_eq_g0.01"   = "monotone, γ = 0.01, S3 equality",
     "monotone_phys_l4-1000_l5-1000_in"         = "monotone, published weights",
     "integral_nophys_l4-1000_l5-1000_in"       = "integral, no physics",
-    "integral_phys_l4-1000_l5-1000_in_g0.01"   = "integral, γ = 0.01  (selected)",
+    "integral_phys_l4-1000_l5-1000_in_g0.001"  = "integral, γ = 0.001  (selected)",
+    "integral_phys_l4-1000_l5-1000_in_g0.01"   = "integral, γ = 0.01  (first reading)",
     "integral_phys_l4-1000_l5-1000_in"         = "integral, published weights",
     "sigmoid_nophys_l4-1000_l5-1000_in"        = "sigmoid, no physics",
     "sigmoid_phys_l4-1000_l5-1000_in"          = "sigmoid, published weights",
@@ -33,7 +36,9 @@ ORDER <- c("Rosetta 1  (texture only)", "Rosetta 1  (texture + bulk density)",
            "Rosetta 3  (texture only)", "Rosetta 3  (texture + bulk density)",
            "integral, published weights", "monotone, published weights",
            "monotone, γ = 0.01, S3 equality",
-           "integral, γ = 0.01  (selected)", "monotone, γ = 0.01  (selected)",
+           "integral, γ = 0.01  (first reading)", "monotone, γ = 0.01  (first reading)",
+           "monotone, γ = 0.001, S3 equality",
+           "integral, γ = 0.001  (selected)", "monotone, γ = 0.001  (selected)",
            "sigmoid, no physics", "integral, no physics", "monotone, no physics")
 off <- t[t$cfg == "sigmoid, published weights", ]
 t   <- t[t$cfg %in% ORDER, ]
@@ -73,13 +78,17 @@ pair <- function(a, b, lbl) do.call(rbind, lapply(2026:2028, function(s) {
              lo = quantile(d, 0.025), hi = quantile(d, 0.975))
 }))
 MN <- "monotone_nophys_l4-1000_l5-1000_in_s%d"
-MG <- "monotone_phys_l4-1000_l5-1000_in_g0.01_s%d"
+MG <- "monotone_phys_l4-1000_l5-1000_in_g0.001_s%d"
+MG1 <- "monotone_phys_l4-1000_l5-1000_in_g0.01_s%d"
 IN <- "integral_nophys_l4-1000_l5-1000_in_s%d"
-IG <- "integral_phys_l4-1000_l5-1000_in_g0.01_s%d"
+IG <- "integral_phys_l4-1000_l5-1000_in_g0.001_s%d"
+IG1 <- "integral_phys_l4-1000_l5-1000_in_g0.01_s%d"
 P <- rbind(pair(MN, "Rosetta3_H3", "monotone, no physics − Rosetta 3"),
-           pair(MG, "Rosetta3_H3", "monotone, γ = 0.01 − Rosetta 3"),
-           pair(MG, MN,            "monotone: γ = 0.01 − no physics"),
-           pair(IG, IN,            "integral: γ = 0.01 − no physics"))
+           pair(MG, "Rosetta3_H3", "monotone, γ = 0.001 − Rosetta 3"),
+           pair(MG, MN,            "monotone: γ = 0.001 − no physics"),
+           pair(IG, IN,            "integral: γ = 0.001 − no physics"),
+           pair(MG1, MN,           "monotone: γ = 0.01 − no physics"),
+           pair(IG1, IN,           "integral: γ = 0.01 − no physics"))
 P$cmp <- factor(P$cmp, levels = rev(unique(P$cmp)))
 P$yy  <- as.numeric(P$cmp) + (P$seed - 2027) * 0.2
 P$sig <- P$lo > 0 | P$hi < 0
@@ -97,9 +106,10 @@ pb <- ggplot(P) +
   theme_fig() + theme(axis.text.y = element_text(colour = PAL[["ink"]], size = 7.2),
                       panel.grid.major.y = element_blank())
 
-fig <- pa / pb + plot_layout(heights = c(1.55, 0.75)) +
+fig <- pa / pb + plot_layout(heights = c(1.75, 1)) +
   plot_annotation(caption = paste0(
     "Seeds 2026, 2027 and 2028 for each network configuration (one seed for the sigmoid head, as fixed in the protocol). Rosetta is deterministic.\n",
-    "All models are scored on the same records: the test horizons for which every Rosetta variant returned parameters (477 of 479)."),
+    "All models are scored on the same records: the test horizons for which every Rosetta variant returned parameters (477 of 479). γ = 0.01 was\n",
+    "selected first and scored once; the grid was then extended to 0.001 (amendment 3), which moved the selection, and the new fits were scored after."),
     theme = theme_fig())
-save_fig(fig, "fig05_test", 7.2, 5.6)
+save_fig(fig, "fig05_test", 7.2, 6.6)
