@@ -1,5 +1,5 @@
-## Figure 5 -- the test partition, scored once (r04), for the configurations
-## fixed on validation. Every seed is shown; nothing is averaged away.
+## Figure 5 -- the test partition (r04), for the configurations fixed on
+## validation. Every seed is shown; nothing is averaged away.
 ##
 ## (a) pooled R2 with the 95% pedon-bootstrap interval, per fitted seed.
 ## (b) paired differences, computed inside each bootstrap resample (the same
@@ -16,13 +16,13 @@ cfg_of <- function(m) {
   c("monotone_nophys_l4-1000_l5-1000_in"       = "monotone, no physics",
     "monotone_phys_l4-1000_l5-1000_in_g0.001"  = "monotone, γ = 0.001  (selected)",
     "monotone_phys_l4-1000_l5-1000_eq_g0.001"  = "monotone, γ = 0.001, S3 equality",
-    "monotone_phys_l4-1000_l5-1000_in_g0.01"   = "monotone, γ = 0.01  (first reading)",
+    "monotone_phys_l4-1000_l5-1000_in_g0.01"   = "monotone, γ = 0.01",
     "monotone_phys_l4-1000_l5-1000_eq_g0.01"   = "monotone, γ = 0.01, S3 equality",
     "monotone_phys_l4-1000_l5-1000_in"         = "monotone, published weights",
-    "integral_nophys_l4-1000_l5-1000_in"       = "integral, no physics",
-    "integral_phys_l4-1000_l5-1000_in_g0.001"  = "integral, γ = 0.001  (selected)",
-    "integral_phys_l4-1000_l5-1000_in_g0.01"   = "integral, γ = 0.01  (first reading)",
-    "integral_phys_l4-1000_l5-1000_in"         = "integral, published weights",
+    "integral_nophys_l4-1000_l5-1000_in"       = "signed integral, no physics",
+    "integral_phys_l4-1000_l5-1000_in_g0.001"  = "signed integral, γ = 0.001  (selected)",
+    "integral_phys_l4-1000_l5-1000_in_g0.01"   = "signed integral, γ = 0.01",
+    "integral_phys_l4-1000_l5-1000_in"         = "signed integral, published weights",
     "sigmoid_nophys_l4-1000_l5-1000_in"        = "sigmoid, no physics",
     "sigmoid_phys_l4-1000_l5-1000_in"          = "sigmoid, published weights",
     "Rosetta3_H3" = "Rosetta 3  (texture + bulk density)",
@@ -34,19 +34,18 @@ t$cfg <- cfg_of(t$model)
 stopifnot(!anyNA(t$cfg))
 ORDER <- c("Rosetta 1  (texture only)", "Rosetta 1  (texture + bulk density)",
            "Rosetta 3  (texture only)", "Rosetta 3  (texture + bulk density)",
-           "integral, published weights", "monotone, published weights",
-           "monotone, γ = 0.01, S3 equality",
-           "integral, γ = 0.01  (first reading)", "monotone, γ = 0.01  (first reading)",
+           "signed integral, published weights", "monotone, published weights",
+           "signed integral, γ = 0.01", "monotone, γ = 0.01",
            "monotone, γ = 0.001, S3 equality",
-           "integral, γ = 0.001  (selected)", "monotone, γ = 0.001  (selected)",
-           "sigmoid, no physics", "integral, no physics", "monotone, no physics")
+           "signed integral, γ = 0.001  (selected)", "monotone, γ = 0.001  (selected)",
+           "sigmoid, no physics", "signed integral, no physics", "monotone, no physics")
 off <- t[t$cfg == "sigmoid, published weights", ]
 t   <- t[t$cfg %in% ORDER, ]
 t$cfg <- factor(t$cfg, levels = ORDER)
 t$kind <- ifelse(grepl("^Rosetta", t$cfg), "ref",
-          ifelse(grepl("published", t$cfg), "collapsed",
+          ifelse(grepl("published", t$cfg), "published",
           ifelse(grepl("no physics", t$cfg), "none", "phys")))
-KC <- c(ref = PAL[["ink3"]], collapsed = PAL[["flag"]], none = PAL[["ink"]], phys = PAL[["hard"]])
+KC <- c(ref = PAL[["ink3"]], published = PAL[["flag"]], none = PAL[["ink"]], phys = PAL[["hard"]])
 t$sd <- ave(seq_len(nrow(t)), t$cfg, FUN = seq_along)          # seed index per row
 t$yy <- as.numeric(t$cfg) + (t$sd - 2) * 0.17 * (t$kind != "ref")
 mn <- aggregate(R2_pooled ~ cfg + kind, t, mean); mn$y <- as.numeric(mn$cfg)
@@ -86,9 +85,9 @@ IG1 <- "integral_phys_l4-1000_l5-1000_in_g0.01_s%d"
 P <- rbind(pair(MN, "Rosetta3_H3", "monotone, no physics − Rosetta 3"),
            pair(MG, "Rosetta3_H3", "monotone, γ = 0.001 − Rosetta 3"),
            pair(MG, MN,            "monotone: γ = 0.001 − no physics"),
-           pair(IG, IN,            "integral: γ = 0.001 − no physics"),
+           pair(IG, IN,            "signed integral: γ = 0.001 − no physics"),
            pair(MG1, MN,           "monotone: γ = 0.01 − no physics"),
-           pair(IG1, IN,           "integral: γ = 0.01 − no physics"))
+           pair(IG1, IN,           "signed integral: γ = 0.01 − no physics"))
 P$cmp <- factor(P$cmp, levels = rev(unique(P$cmp)))
 P$yy  <- as.numeric(P$cmp) + (P$seed - 2027) * 0.2
 P$sig <- P$lo > 0 | P$hi < 0
@@ -109,7 +108,7 @@ pb <- ggplot(P) +
 fig <- pa / pb + plot_layout(heights = c(1.75, 1)) +
   plot_annotation(caption = paste0(
     "Seeds 2026, 2027 and 2028 for each network configuration (one seed for the sigmoid head, as fixed in the protocol). Rosetta is deterministic.\n",
-    "All models are scored on the same records: the test horizons for which every Rosetta variant returned parameters (477 of 479). γ = 0.01 was\n",
-    "selected first and scored once; the grid was then extended to 0.001 (amendment 3), which moved the selection, and the new fits were scored after."),
+    "All models are scored on the same records: the test horizons for which every Rosetta variant returned parameters (477 of 479).\n",
+    "Fits with physics evaluate S1 on one curve per soil (soilFlux 0.2.1, protocol amendment 4)."),
     theme = theme_fig())
 save_fig(fig, "fig05_test", 7.2, 6.6)

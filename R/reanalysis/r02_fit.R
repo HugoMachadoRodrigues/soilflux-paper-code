@@ -64,7 +64,7 @@ for (k in seq_len(nrow(jobs))) {
                   monotone  = j$head == "monotone",
                   free_head = if (j$head == "integral") "integral" else "sigmoid",
                   lambdas = L, s3_form = j$form,
-                  S1 = Sn, S2 = Sn, S3 = Sn, S4 = Sn,
+                  S1 = Sn, S2 = Sn, S3 = Sn, S4 = Sn, s1_dropout = S1_DROPOUT,
                   epochs = EPOCHS, batch_size = 256L, seed = j$seed, verbose = FALSE)
     mins <- as.numeric(difftime(Sys.time(), t0, units = "mins"))
     stopifnot(is.null(f$wet_split_cm))
@@ -72,6 +72,7 @@ for (k in seq_len(nrow(jobs))) {
     saveRDS(f$history, file.path(RES, paste0("history_", j$id, ".rds_hist")))
   }
   ## every factor this job claims to set, verified on the fit
+  stopifnot(is.null(f$s1_dropout) || identical(f$s1_dropout, S1_DROPOUT))
   stopifnot(identical(f$monotone, j$head == "monotone"),
             identical(f$s3_form, j$form))
   for (nm in paste0("lambda", 3:6)) stopifnot(isTRUE(all.equal(f$lambdas[[nm]], L[[nm]])))

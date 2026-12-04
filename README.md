@@ -9,9 +9,8 @@ Cooperative Soil Survey Characterization Database (the "Lab Data Mart").
 
 The model itself is **not** here. It lives in the R package
 [**soilFlux**](https://github.com/HugoMachadoRodrigues/soilFlux), and these
-scripts only call it. Every fit reported in the manuscript was produced with
-the code released as soilFlux **0.2.0**, archived at
-<https://doi.org/10.5281/zenodo.24762664> (see
+scripts only call it. The results reported in the manuscript use soilFlux
+**0.2.1**, archived at <https://doi.org/10.5281/zenodo.24831037> (see
 [Software versions](#software-versions)).
 
 ## Version 2: the reanalysis
@@ -33,6 +32,26 @@ manuscript was redone from scratch on the corrected package, with:
 
 Version 2 holds those scripts. The old ones stay available, unchanged, at
 the 1.x tags and their Zenodo version DOIs.
+
+## Version 3: amendment 4 (S1 on one curve per soil)
+
+A pre-submission review found a third defect, in soilFlux 0.2.0. S1 took its
+second difference across knots that were separate rows of the batch, and in
+training each row drew its own dropout mask. The three values of one
+difference therefore came from three different thinned networks, and S1
+measured mask noise as well as curvature. soilFlux 0.2.1 evaluates S1 with
+dropout off (`s1_dropout = FALSE`); `s1_dropout = TRUE` reproduces 0.2.0.
+
+Amendment 4 in `PROTOCOL.md` re-runs every fit whose loss contains S1 in a
+new tree, `models_a4/`, under the rules of amendments 1–3 unchanged. The fits
+without S1 are copied from `models/`, not refitted. The 0.2.0 fits in
+`models/` are kept, and the manuscript reports both. Version 3 adds:
+
+* `r02a_a4_seed_tree.R`, which starts `models_a4/` with the copied fits;
+* `r06b_dry_end_groups.R`, `r07_gradients.R` and `r08_ncss_checks.R`, the
+  checks the review asked for;
+* the switch `PTF_MODELS`, which chooses the tree every script reads and
+  writes (`models` by default, `models_a4` for amendment 4).
 
 ## What this repository contains, and what it does not
 
@@ -85,15 +104,18 @@ which has its own licence.
 ```r
 install.packages(c("soilDB", "digest", "tensorflow", "keras3", "ggplot2", "patchwork",
                    "ggtext", "maps", "ragg", "systemfonts"))
-remotes::install_github("HugoMachadoRodrigues/soilFlux@v0.2.0")
+remotes::install_github("HugoMachadoRodrigues/soilFlux@v0.2.1")
 ```
 
 soilFlux needs Python with TensorFlow; see the package's own installation
 notes.
 
 All scripts read and write one directory, given by the `PTF_LDM_DIR`
-environment variable. It defaults to `~/ptf-ldm-build-v2`, and fits go to
-`models/` inside it. Run the scripts from inside `R/reanalysis/`, because each
+environment variable. It defaults to `~/ptf-ldm-build-v2`. Fits go to the
+tree named by `PTF_MODELS` inside it: `models/` (the default; S1 as in
+soilFlux 0.2.0) or `models_a4/` (amendment 4; S1 as in 0.2.1). One soilFlux
+installation, 0.2.1, serves both trees: `_common.R` sets `s1_dropout` from the
+tree. Run the scripts from inside `R/reanalysis/`, because each
 one sources `_common.R` beside it:
 
 ```sh
@@ -101,7 +123,9 @@ export PTF_LDM_DIR=/somewhere/with/a/few/GB
 cd R/reanalysis
 ```
 
-Run them in this order:
+Run them in this order. Steps 1–9 build the 0.2.0 tree, `models/`; steps
+10–16 build the amendment-4 tree, `models_a4/`, from which the manuscript's
+figures and tables are drawn.
 
 | step | script | what it does | needs |
 |---|---|---|---|
@@ -115,22 +139,32 @@ Run them in this order:
 | 7 | `r04_test.R` | **the only script that reads the test partition.** Scores the configurations already selected, with Rosetta 3 as reference. Run once before amendment 3 and once after; the second run reproduces every row of the first and adds the newly selected cells | 6, internet |
 | 8 | `r05_rosetta_audit.R` | audits Rosetta on the same dense-curve terms as the networks | 7, internet |
 | 9 | `r06_dry_end.R` | scores every fitted model, unchanged, and Rosetta 3 on the external dewpoint data above pF 4.2 | 7, internet, `7z` |
+| 10 | `r02a_a4_seed_tree.R` | starts `models_a4/` with the fits whose loss has no S1 (no physics; ablation cells no_S1 and S2S3), copied, not refitted | 1–9 |
+| 11 | `PTF_MODELS=models_a4 PTF_STAGE=1 Rscript r02_fit.R` | stage 1 again for the 16 physics cells, S1 on one curve per soil | 10 |
+| 12 | `PTF_MODELS=models_a4 Rscript r02c_ablation_seeds.R`, then `r03c_ablation_summary.R` | the ablation cells that contain S1, seeds 2026–2028, and the summary | 10 |
+| 13 | `PTF_MODELS=models_a4` with `r03_select.R`, `PTF_STAGE=2 Rscript r02_fit.R`, `r03b_seeds.R` | selection on validation, stage 2, and the three-seed summary, as in steps 4–6 | 11 |
+| 14 | `PTF_MODELS=models_a4` with `r04_test.R`, `r05_rosetta_audit.R`, `r06_dry_end.R` | the third and last reading of the test partition, the Rosetta audit and the external dry end | 13, internet, `7z` |
+| 15 | `PTF_MODELS=models_a4 Rscript r06b_dry_end_groups.R` | who the 429 external samples are; bootstrap over site clusters; the no-physics fits clipped at zero as a control | 14 |
+| 16 | `r07_gradients.R`, then `PTF_MODELS=models_a4 Rscript r08_ncss_checks.R` | `r07`: the gradient norm of each loss term at initialisation and at the γ = 1 fits of both trees (training data only). `r08`: the data source of carbon and bulk density, the measurements the porosity ceiling blanked, violation extremes and the excluded test horizons | 9, 13, 14 |
 
 `r02_fit.R` and `r02b_ablation.R` write one result file per fit and skip fits
 whose result already exists, so they resume where they stopped if
 interrupted.
 
-**The protocol.** `PROTOCOL.md` holds the selection rules and three
+**The protocol.** `PROTOCOL.md` holds the selection rules and four
 amendments. The rules were written before the fits they govern, and each
 amendment is dated and says what had and had not been seen when it was
 written. No amendment was pre-registered; amendment 3 was written after the
-test partition had been scored once. The protocol is part
+test partition had been scored once, and amendment 4 after it had been
+scored twice. Amendment 4 fixed the list of fits to score on test before any
+corrected fit existed. The protocol is part
 of the record: read it before the results.
 
 ## The figures and tables
 
-`R/figures/` draws the seven figures and writes the tables of the manuscript.
-Run it from inside that directory, with the same `PTF_LDM_DIR`:
+`R/figures/` draws the seven figures and writes the tables of the manuscript,
+from `models_a4/` unless `PTF_MODELS` says otherwise. Run it from inside that
+directory, with the same `PTF_LDM_DIR`:
 
 ```sh
 cd R/figures && PTF_LDM_DIR=/path/to/it Rscript run_all.R
@@ -142,8 +176,8 @@ cd R/figures && PTF_LDM_DIR=/path/to/it Rscript run_all.R
 | `_cache.R` | loads the fitted models once and caches what the figures need (`cache.rds`), so the figures redraw without TensorFlow |
 | `fig01_architecture.R` | the network and its three output heads |
 | `fig02_data.R` | the data: where the pedons are, and what was measured |
-| `fig03_collapse.R` | the collapse at the published weights, and its recovery as γ falls |
-| `fig04_mechanism.R` | the ablation, and the loss terms during training |
+| `fig03_collapse.R` | test accuracy at three weight scales, and how it rises as γ falls |
+| `fig04_mechanism.R` | the ablation, and the gradient norm of each loss term |
 | `fig05_test.R` | the test-set comparison, with Rosetta 3 |
 | `fig06_physics.R` | the physical audit along the curve |
 | `fig07_dry_end.R` | the dry end against the external dewpoint measurements |
@@ -167,7 +201,7 @@ The manuscript's results were produced with:
 
 ```
 R 4.6.2 (2026-10-29)
-soilFlux    0.2.0  (see below)
+soilFlux    0.2.1  (see below)
 soilDB      2.9.2
 tensorflow  2.20.0 (R package 2.20.0)
 keras3      1.5.1
@@ -180,19 +214,19 @@ ragg        1.5.2
 systemfonts 1.3.2
 ```
 
-**About the soilFlux version.** The fits were run before the release, with
-the development build of soilFlux, numbered 0.1.10.9000. That build's code
-was released unchanged as 0.2.0. Before the release, every function in the
-installed build was compared with the 0.2.0 source and found identical.
-
-`_common.R` therefore checks for version `>= 0.1.10.9000`, which 0.2.0
-satisfies.
+**About the soilFlux version.** The fits in `models/` were run with the
+development build numbered 0.1.10.9000, whose code was released unchanged as
+0.2.0; before that release every function in the installed build was compared
+with the 0.2.0 source and found identical. The fits in `models_a4/` were run
+with 0.2.1, released with the code they used. 0.2.1 differs from 0.2.0 only
+in S1 (and in saving that switch with a model), and `s1_dropout = TRUE` restores the 0.2.0 behaviour, so `_common.R`
+asks for `>= 0.2.1` and that one version rebuilds both trees.
 
 During the reanalysis the training step moved from eager to compiled
 execution. `PROTOCOL.md` records which fits ran each way.
 
 **Reproducibility.** Results are seed-fixed: 2026 for stage 1, and 2027 and
-2028 for the replication. But neural-network training is not
+2028 for the replication, in both trees. But neural-network training is not
 bit-reproducible across TensorFlow builds or hardware. On the author's machine
 a fit with the physics residuals did not reproduce exactly, even when
 repeated with the same seed. `PROTOCOL.md` records the size of that

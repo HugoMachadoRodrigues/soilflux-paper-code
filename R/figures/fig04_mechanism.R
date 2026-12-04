@@ -1,29 +1,23 @@
-## Figure 4 -- where the collapse comes from.
+## Figure 4 -- what the published weights do to the training problem.
 ##
-## (a) the ablation (validation, monotone head; amendment 3b: seeds 2026-2028,
-##     cap 300 epochs, early stopping as every other fit): which physics term,
-##     switched off, lets the soils separate again. The first, one-seed
-##     30-epoch run is drawn hollow beside it. It locates the trigger in this
-##     setting, not a mechanism.
-## (b) the loss terms during training, gamma = 1 against gamma = 0.01, same
-##     head and seed (2027; histories are stored for the stage-2 fits).
+## (a) the ablation (validation, monotone head; seeds 2026-2028, cap 300
+##     epochs, early stopping as every other fit): accuracy with each physics
+##     term switched off, and with the data term weighted tenfold.
+## (b) the size of each term's gradient at initialisation and at the fitted
+##     gamma = 1 networks (r07).
 source("_design.R")
 suppressPackageStartupMessages(library(patchwork))
 
 C   <- readRDS("cache.rds")
-MOD <- file.path(Sys.getenv("PTF_LDM_DIR",
-                            unset = file.path(path.expand("~"), "ptf-ldm-build-v2")), "models")
 
 # ------------------------------------------------------------- (a) ablation
 a  <- C$ablation_v2$per_fit
-a0 <- C$ablation
 LBL <- c(all_on  = "all four terms (published)",
          no_S4   = "without S4 (wet plateau)",
          no_S1   = "without S1 (dry-end linearity)",
          S2S3    = "S2 and S3 only",
          data10x = "all four, data term × 10")
 a$lbl  <- factor(LBL[a$cell],  levels = rev(LBL))
-a0$lbl <- factor(LBL[a0$cell], levels = rev(LBL))
 a$collapsed <- a$sd_soils < 0.01
 am <- do.call(rbind, lapply(split(a, a$cell), function(z)
   data.frame(cell = z$cell[1], lbl = z$lbl[1], R2_within = mean(z$R2_within),
@@ -37,8 +31,6 @@ pa <- ggplot(a, aes(R2_within, lbl)) +
   geom_vline(xintercept = 0, colour = PAL[["rule"]], linewidth = 0.4) +
   geom_segment(data = am, aes(x = 0, xend = R2_within, yend = lbl,
                    colour = collapsed), linewidth = 0.5) +
-  geom_point(data = a0, aes(R2_within, lbl), shape = 23, size = 1.9, stroke = 0.45,
-             colour = PAL[["ink3"]], fill = NA) +
   geom_point(aes(colour = collapsed), size = 1.9, alpha = 0.85) +
   geom_text(data = am, aes(label = sprintf("SD between soils %s; collapsed %d of 3",
                                            ifelse(sd_hi < 0.01, sprintf("%.4f–%.4f", sd_lo, sd_hi),
@@ -50,40 +42,45 @@ pa <- ggplot(a, aes(R2_within, lbl)) +
       hjust = 1, vjust = 0.5) +
   scale_x_continuous(limits = c(-0.25, 1.12), breaks = seq(-0.2, 0.6, 0.2)) +
   coord_cartesian(clip = "off") +
-  labs(title = "a   Removing S1 is enough to separate the soils",
-       subtitle = "Validation, monotone head. Points: seeds 2026–2028, 300-epoch cap, line to their mean;\nhollow: the first run (one seed, 30 epochs). Red: collapsed (between-soil SD < 0.01).",
+  labs(title = "a   No single term removes the loss; weighting the data tenfold does",
+       subtitle = "Validation, monotone head, published weights. Points: seeds 2026–2028, line to their mean.\nRed: collapsed (between-soil SD < 0.01).",
        x = "within-suction R²  (validation)", y = NULL) +
   theme_fig() + theme(axis.text.y = element_text(colour = PAL[["ink"]], size = 7.4),
                       panel.grid.major.y = element_blank())
 
-# ------------------------------------------------------- (b) loss terms
-hist_of <- function(g, lbl) {
-  id <- sprintf("monotone_phys_l4-1000_l5-1000_in%s_s2027", if (g == 1) "" else "_g0.01")
-  h  <- readRDS(file.path(MOD, "results_g", paste0("history_", id, ".rds_hist")))
-  rbind(data.frame(run = lbl, term = "data", epoch = h$epoch, value = h$L_data),
-        data.frame(run = lbl, term = "physics", epoch = h$epoch, value = h$L_phys))
-}
-h <- rbind(hist_of(1, "published weights (× 1)"), hist_of(0.01, "physics weights × 0.01"))
-h$run <- factor(h$run, levels = c("published weights (× 1)", "physics weights × 0.01"))
-TC <- c(data = PAL[["ink"]], physics = PAL[["soft"]])
-end <- do.call(rbind, lapply(split(h, list(h$run, h$term)), function(z) z[which.max(z$epoch), ]))
+# ----------------------------------------------- (b) gradient norm per term
+## r07: global L2 norm of the gradient of each weighted term (gamma = 1) with
+## respect to every trainable weight, mean of 20 training batches, before the
+## optimiser's clipping; S1 evaluated on one curve per soil (soilFlux 0.2.1).
+g <- C$gradients
+g <- g[!g$s1_dropout & (g$state == "init" | (!is.na(g$tree) & g$tree == basename(MOD))), ]
+TERMS <- c(data = "data (MSE)", S1 = "S1  dry-end linearity", S2 = "S2  θ(6.2) ≥ 0",
+           S3 = "S3  θ(7.6) ≤ 0", S4 = "S4  wet plateau")
+gl <- do.call(rbind, lapply(names(TERMS), function(k)
+  data.frame(term = TERMS[[k]], state = ifelse(g$state == "init", "at initialisation",
+                                               "fitted, published weights (3 seeds)"),
+             norm = g[[k]])))
+gl$term  <- factor(gl$term, levels = rev(TERMS))
+zero <- gl[gl$norm <= 0, ]; gl <- gl[gl$norm > 0, ]
+SC <- c("at initialisation" = PAL[["flag"]], "fitted, published weights (3 seeds)" = PAL[["hard"]])
+pb <- ggplot(gl, aes(norm, term, colour = state)) +
+  geom_point(size = 1.9, alpha = 0.85) +
+  { if (nrow(zero)) geom_text(data = unique(zero[, c("term", "state")])[1, , drop = FALSE],
+                              aes(x = 1e-6, y = term, label = "zero in every state"),
+                              hjust = 0, size = 2.1, family = FONT, colour = PAL[["ink2"]],
+                              inherit.aes = FALSE) } +
+  scale_colour_manual(values = SC, name = NULL) +
+  scale_x_log10(breaks = 10^seq(-6, 3, 3), labels = c("10⁻⁶", "10⁻³", "1", "10³"),
+                limits = c(1e-6, 1e4)) +
+  labs(title = "b   At initialisation the S2 gradient is four orders larger than the data gradient",
+       subtitle = "Norm of each weighted term's gradient (γ = 1), monotone head, mean of 20 training batches, before clipping.",
+       x = "gradient norm (log scale)", y = NULL) +
+  theme_fig() + theme(axis.text.y = element_text(colour = PAL[["ink"]], size = 7.4),
+                      panel.grid.major.y = element_blank(), legend.position = "bottom")
 
-pb <- ggplot(h, aes(epoch, value, colour = term)) +
-  geom_line(linewidth = 0.6) +
-  geom_text(data = end[end$run == "published weights (× 1)", ],
-            aes(label = term), hjust = 0, nudge_x = 3, size = 2.2, family = FONT_M) +
-  scale_colour_manual(values = TC) +
-  scale_y_log10(breaks = 10^(-3:1), labels = c("0.001", "0.01", "0.1", "1", "10")) +
-  scale_x_continuous(expand = expansion(mult = c(0.02, 0.45))) +
-  facet_wrap(~ run, nrow = 1, scales = "free_x") +
-  labs(title = "b   At the published weights the data term barely moves",
-       subtitle = "Training loss per epoch, monotone head, seed 2027. Data: the MSE term; physics: the weighted sum of S1–S4 the optimiser sees.",
-       x = "epoch", y = "loss (log scale)") +
-  theme_fig() + theme(strip.text = element_text(colour = PAL[["ink"]]))
-
-fig <- pa / pb + plot_layout(heights = c(0.95, 1)) +
+fig <- pa / pb + plot_layout(heights = c(1, 0.8)) +
   plot_annotation(caption = paste0(
     "S1: zero second difference of θ in pF 5–7.6; S2: θ(6.2) ≥ 0; S3: θ(7.6) ≤ 0; S4: flat θ in pF −2 to −0.3.\n",
-    "The ablation shows which term triggers the collapse in this setting, not why it does."),
+    "Neither panel establishes a mechanism; they show where the published weights put the pressure on the fit."),
     theme = theme_fig())
 save_fig(fig, "fig04_mechanism", 7.2, 5.2)

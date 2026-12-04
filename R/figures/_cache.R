@@ -9,7 +9,10 @@
 ## curves were drawn, so no seed is picked for looking good.
 suppressPackageStartupMessages({ library(soilFlux) })
 B   <- Sys.getenv("PTF_LDM_DIR", unset = file.path(path.expand("~"), "ptf-ldm-build-v2"))
-MOD <- file.path(B, "models")
+## Amendment 4: the article reports the fits with S1 corrected (soilFlux 0.2.1),
+## written to models_a4. The 0.2.0 fits in "models" are kept but not drawn.
+if (!nzchar(Sys.getenv("PTF_MODELS"))) Sys.setenv(PTF_MODELS = "models_a4")
+MOD <- file.path(B, Sys.getenv("PTF_MODELS"))
 RE  <- normalizePath("../reanalysis")
 e <- new.env(); sys.source(file.path(RE, "_common.R"), envir = e, chdir = TRUE)
 stopifnot(identical(normalizePath(e$MOD), normalizePath(MOD)))
@@ -75,14 +78,13 @@ saveRDS(list(
   obs_test = te[, c("labsampnum", "pF", "matric_head", "theta_n")],
   pick = pick,
   validation_table = readRDS(file.path(MOD, "validation_results_g.rds")),
-  validation_ep80  = readRDS(file.path(MOD, "ep80", "validation_results_g.rds")),
   seed_summary     = readRDS(file.path(MOD, "seed_summary.rds")),
   test = tt[c("table", "boot_R2", "n_obs")],
   rosetta_audit = ra$audit,
-  ablation = do.call(rbind, lapply(c("ablation_results", "ablation_S2S3",
-                                     "ablation_data10x", "ablation_no_S4"),
-    function(f) readRDS(file.path(MOD, "ablation", paste0(f, ".rds"))))),
-  ablation_v2 = readRDS(file.path(MOD, "ablation_v2_summary.rds")),   # amendment 3b (r03c)
+  ablation_v2 = readRDS(file.path(MOD, "ablation_v2_summary.rds")),   # r03c, three seeds
+  gradients   = readRDS(file.path(MOD, "gradient_norms.rds")),        # r07
+  dry_groups  = readRDS(file.path(MOD, "dry_end_groups.rds")),        # r06b
+  ncss_checks = readRDS(file.path(MOD, "ncss_checks.rds")),           # r08
   n_sets = c(train = length(unique(tr$PEDON_ID)), validation = length(unique(va$PEDON_ID)),
              test = length(unique(te$PEDON_ID)))),
   "cache.rds")

@@ -1,7 +1,7 @@
 ## r03b_seeds.R -- summarise the stage-2 configurations over seeds 2026-2028,
 ## on VALIDATION only. Reads no test data. Run after r03_select.R.
 source("_common.R")
-v <- readRDS(file.path(MOD, "validation_results_g.rds"))
+v <- val_table()      # every finished fit, stage 2 included
 jobs <- readRDS(file.path(MOD, "stage2_jobs.rds"))
 ## amendment 3a: cells selected before the gamma grid was extended stay in the
 ## summary beside any newly selected cell

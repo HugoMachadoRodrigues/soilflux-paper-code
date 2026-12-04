@@ -16,6 +16,11 @@ suppressPackageStartupMessages({
   library(ggplot2); library(grid); library(systemfonts); library(ragg)
 })
 
+## where the reanalysis wrote its results; the article reads the amendment-4
+## fits (S1 corrected, soilFlux 0.2.1) unless PTF_MODELS says otherwise
+MOD <- file.path(Sys.getenv("PTF_LDM_DIR", unset = file.path(path.expand("~"), "ptf-ldm-build-v2")),
+                 Sys.getenv("PTF_MODELS", unset = "models_a4"))
+
 BASE_FONT <- "Avenir Next"
 if (!any(systemfonts::system_fonts()$family == BASE_FONT)) BASE_FONT <- "Helvetica Neue"
 

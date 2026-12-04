@@ -1,6 +1,5 @@
-## Figure 3 -- the central finding: at the published weights the physics
-## terms flatten every soil onto nearly the same curve, and the curves only
-## separate again when the weights are scaled down.
+## Figure 3 -- the weight scale: at the published weights the physics terms
+## draw the soils' curves together and cost accuracy; scaled down, they do not.
 ##
 ## (a) every common test horizon, seed-2026 fits, drawn over the domain the
 ##     model is asked about; the observed spread is the grey cloud of points.
@@ -48,7 +47,7 @@ pa <- ggplot(d, aes(pF, theta)) +
   facet_wrap(~ model, nrow = 1) +
   scale_x_continuous(breaks = seq(-2, 7, 3)) +
   coord_cartesian(ylim = c(-0.4, 0.95)) +
-  labs(title = "a   At the published weights, every test soil gets nearly the same curve",
+  labs(title = "a   The test curves at three weight scales",
        subtitle = sprintf("All %d test horizons, monotone head, seed 2026. Grey points: the measurements; grey band: the measured suctions.",
                           nrow(C$curves$mono_g1)),
        x = "pF", y = expression(theta~(m^3~m^-3))) +
@@ -80,27 +79,27 @@ gpanel <- function(y, ylab, ttl, ylim, extra = NULL) {
 }
 r0 <- ref$R2_within[ref$head == "monotone"]
 pb <- gpanel("R2_within", "within-suction R²  (validation)",
-             "b   Accuracy returns only as the weights shrink", c(-0.4, 0.65)) +
+             "b   Accuracy rises as the weights shrink", c(0.2, 0.66)) +
   lab(0.0125, r0 + 0.045, "dashed: same head, no physics", size = 2.1,
       colour = PAL[["ink2"]], hjust = 0) +
-  lab(0.09, 0.47, "monotone", size = 2.3, colour = HEADC[["monotone"]], family = FONT_M, hjust = 1) +
-  lab(0.09, -0.08, "integral", size = 2.3, colour = HEADC[["integral"]], family = FONT_M, hjust = 1) +
-  lab(0.00105, -0.13, sprintf("sigmoid head with physics:\nR² %.1f at every γ (off scale)",
+  lab(0.1, 0.565, "monotone", size = 2.3, colour = HEADC[["monotone"]], family = FONT_M, hjust = 1) +
+  lab(0.1, 0.405, "signed integral", size = 2.3, colour = HEADC[["integral"]], family = FONT_M, hjust = 1) +
+  lab(0.00105, 0.30, sprintf("sigmoid head with physics:\nR² %.1f at every γ (off scale)",
                              mean(ph$R2_within[ph$head == "sigmoid"])),
       size = 2.1, colour = PAL[["ink2"]], hjust = 0, vjust = 1)
 pc <- gpanel("spread_ratio", "SD(predicted) / SD(observed), pF 2.5",
-             "c   …because the soils separate again", c(0, 1),
+             "c   Spread between soils", c(0, 1),
              extra = annotate("rect", xmin = 0, xmax = Inf, ymin = -Inf, ymax = 0.5,
                               fill = PAL[["flag"]], alpha = 0.06)) +
   geom_hline(yintercept = 0.5, colour = PAL[["flag"]], linewidth = 0.35) +
   lab(0.00105, 0.30, "below 0.5: degenerate\n(rule set before any γ < 1 fit)", size = 2.1,
       colour = PAL[["flag"]], hjust = 0, vjust = 1) +
-  lab(0.00105, 0.97, "open circles: degenerate fits", size = 2.1, colour = PAL[["ink2"]],
-      hjust = 0, vjust = 1)
+  lab(0.00105, 0.97, "no monotone or signed-integral fit was degenerate", size = 2.1,
+      colour = PAL[["ink2"]], hjust = 0, vjust = 1)
 
 fig <- pa / (pb | pc) + plot_layout(heights = c(1, 1.05)) +
   plot_annotation(caption = paste0(
     "b, c: validation partition, one point per fitted seed (three seeds at γ = 1, 0.01 and 0.001, one at 0.1); lines join the means. γ multiplies all four physics\n",
-    "weights together, keeping the published ratios. γ = 0 is the no-physics fit (dashed), so the best γ, 0.001, lies inside the grid."),
+    "weights together, keeping the published ratios. Dashed: the same head without physics (γ = 0)."),
     theme = theme_fig())
 suppressWarnings(save_fig(fig, "fig03_collapse", 7.2, 5.6))

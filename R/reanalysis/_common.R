@@ -1,17 +1,31 @@
 ## Shared by every reanalysis script: data loading, scoring and the physical
 ## audit. One definition of each metric, so no two tables can disagree.
 suppressPackageStartupMessages({ library(soilFlux); library(tensorflow) })
-stopifnot(packageVersion("soilFlux") >= "0.1.10.9000")   # the corrected package
+stopifnot(packageVersion("soilFlux") >= "0.2.1")   # s1_dropout exists from 0.2.1
 
 B   <- Sys.getenv("PTF_LDM_DIR",
                   unset = file.path(path.expand("~"), "ptf-ldm-build-v2"))
-MOD <- file.path(B, "models"); dir.create(MOD, showWarnings = FALSE)
+## Amendment 4: the fits with S1 corrected live in their own tree, so the
+## 0.2.0 results ("models") stay as they were. PTF_MODELS=models_a4 selects it.
+MOD <- file.path(B, Sys.getenv("PTF_MODELS", "models")); dir.create(MOD, showWarnings = FALSE)
+## S1 with a dropout mask per knot (TRUE, soilFlux 0.2.0 and every fit in
+## "models") or one curve per soil (FALSE, 0.2.1, amendment 4)
+S1_DROPOUT <- basename(MOD) == "models"
 
 X_INPUTS <- c("sand", "silt", "clay", "soc", "bd_gcm3")   # Norouzi et al. (2025)
 MONO_TOL <- 0.02
 EPOCHS   <- 300L  # amendment 2 (was 80)
 S_COLLOC <- 1500L
 PF0_POS  <- 6.2; PF1_NEG <- 7.6
+
+## The validation table, rebuilt from the one-file-per-fit results every time
+## it is needed, so no script depends on when another one last wrote it.
+val_table <- function() {
+  rf <- list.files(file.path(MOD, "results_g"), "\\.rds$", full.names = TRUE)
+  v  <- do.call(rbind, lapply(rf, readRDS))
+  stopifnot(!anyDuplicated(v$id))
+  v
+}
 
 load_sets <- function() {
   long  <- readRDS(file.path(B, "ldm_long.rds"))

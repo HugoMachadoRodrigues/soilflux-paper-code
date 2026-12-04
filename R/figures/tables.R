@@ -19,15 +19,6 @@ t1 <- data.frame(configuration = cfg(v$head, v$physics, v$gamma, v$form),
 t1 <- t1[order(sub(",.*", "", t1$configuration), -t1$R2_within), ]
 write.csv(t1, "tables/table1_stage1_validation.csv", row.names = FALSE)
 
-## Table 1b -- the five fits repeated with the 300-epoch cap (amendment 2)
-o <- C$validation_ep80; o <- o[o$seed == 2026, ]
-re <- v[v$id %in% o$id & v$best_epoch + 25 > 0, ]
-re <- re[match(o$id, re$id), ]; keep <- o$best_epoch + 25 > 80
-t1b <- data.frame(configuration = cfg(o$head, o$physics, o$gamma, o$form)[keep],
-  R2_within_80 = f3(o$R2_within[keep]), R2_within_300 = f3(re$R2_within[keep]),
-  best_epoch_80 = o$best_epoch[keep], best_epoch_300 = re$best_epoch[keep])
-write.csv(t1b, "tables/table1b_epoch_cap.csv", row.names = FALSE)
-
 ## Table 2 -- validation over seeds (stage 2 configurations)
 s <- C$seed_summary$summary; p <- C$seed_summary$paired
 t2 <- data.frame(configuration = s$cfg, seeds = s$n_seeds, degenerate = s$n_degenerate,
@@ -62,11 +53,10 @@ ag$configuration <- lbl(ag$configuration)
 ag <- ag[order(-ag$R2_pooled), ]
 write.csv(ag, "tables/table3_test.csv", row.names = FALSE)
 
-## Table 4 -- ablation (validation). Amendment 3b: seeds 2026-2028, cap 300
-## epochs, early stopping as in r02; beside it the first, one-seed 30-epoch run.
+## Table 4 -- ablation (validation): seeds 2026-2028, cap 300 epochs, early
+## stopping as in r02 (r03c).
 a  <- C$ablation_v2$summary
-a0 <- C$ablation[match(a$cell, C$ablation$cell), ]
-stopifnot(identical(a0$cell, a$cell), all(a$n_seeds == 3L))
+stopifnot(all(a$n_seeds == 3L))
 write.csv(data.frame(cell = a$cell, lambda3 = a$l3, lambda6 = a$l6, data_x10 = a$data10,
                      n_seeds = a$n_seeds, n_collapsed = a$n_collapsed,
                      n_degenerate = a$n_degenerate,
@@ -79,9 +69,7 @@ write.csv(data.frame(cell = a$cell, lambda3 = a$l3, lambda6 = a$l6, data_x10 = a
                      sd_between_soils_max = round(tapply(C$ablation_v2$per_fit$sd_soils,
                        C$ablation_v2$per_fit$cell, max)[a$cell], 4),
                      spread_ratio_mean = round(a$spread_ratio_mean, 3),
-                     best_epoch_mean = round(a$best_epoch_mean, 1),
-                     R2_within_30ep = round(a0$R2_within, 4),
-                     sd_between_soils_30ep = round(a0$sd_soils, 4)),
+                     best_epoch_mean = round(a$best_epoch_mean, 1)),
           "tables/table4_ablation.csv", row.names = FALSE)
 
 for (f in list.files("tables", full.names = TRUE)) { cat("\n==", f, "\n"); print(read.csv(f)) }

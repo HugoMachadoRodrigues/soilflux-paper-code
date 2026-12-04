@@ -10,8 +10,6 @@
 source("_design.R")
 suppressPackageStartupMessages(library(patchwork))
 
-MOD <- file.path(Sys.getenv("PTF_LDM_DIR",
-                            unset = file.path(path.expand("~"), "ptf-ldm-build-v2")), "models")
 X   <- readRDS(file.path(MOD, "dry_end_results.rds"))
 D   <- X$dry
 
@@ -56,7 +54,7 @@ pa <- ggplot(a, aes(obs, pc)) +
   facet_wrap(~ model, nrow = 1, labeller = as_labeller(function(x) sub(" \\(texture \\+ bulk density\\)", "\n(texture + BD)", sub(", ", ",\n", sub(" \\(selected\\)", "", x))))) +
   coord_cartesian(clip = "off") +
   labs(title = "a   Measured and predicted water content at the dry end",
-       subtitle = "Every WP4C point above pF 4.2 (1,177 points, 429 soils); networks at seed 2026.\nTinted: below zero, physically impossible.",
+       subtitle = "Every WP4C point above pF 4.2 (1,177 points, 429 samples); networks at seed 2026.\nTinted: below zero, physically impossible.",
        x = expression(measured~theta~(m^3~m^-3)), y = expression(predicted~theta)) +
   theme_fig() + theme(panel.spacing = unit(10, "pt"))
 
@@ -90,13 +88,13 @@ pb <- ggplot(t, aes(x, RMSE, colour = cfg)) +
   scale_y_continuous(limits = c(0, 0.135), breaks = seq(0, 0.12, 0.03)) +
   coord_cartesian(clip = "off") +
   labs(title = "b   Error grows towards the dry end without physics, and shrinks with it",
-       subtitle = "RMSE per suction band; points are seeds 2026–2028, lines their mean.\nLeft: the same soils' evaporation curve at the NCSS suctions.",
+       subtitle = "RMSE per suction band; points are seeds 2026–2028, lines their mean.\nLeft: the same samples' evaporation curve at the NCSS suctions.",
        x = NULL, y = expression(RMSE~(m^3~m^-3))) +
   theme_fig()
 
 fig <- pa / pb + plot_layout(heights = c(1, 1.05)) +
   plot_annotation(caption = paste0(
-    "Data: Hohenbrink et al. (2023), GFZ Data Services, doi:10.5880/fidgeo.2023.012, CC BY 4.0.\nUndisturbed 250 cm³ rings, water content per core volume. ",
+    "Data: Hohenbrink et al. (2023), GFZ Data Services, doi:10.5880/fidgeo.2023.012, CC BY 4.0.\nRings of 250 or 692 cm³; dry-end points by dewpoint on disturbed subsamples; water content per core volume. ",
     "Models used as fitted on the NCSS data: no refit,\nno recalibration. Rosetta 3 parameters from the USDA ROSETTA service."),
     theme = theme_fig())
 save_fig(fig, "fig07_dry_end", 7.2, 6.2)

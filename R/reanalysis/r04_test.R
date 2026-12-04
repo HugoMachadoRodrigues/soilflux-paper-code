@@ -4,11 +4,15 @@ source("_common.R")
 suppressPackageStartupMessages(library(soilDB))
 S  <- load_sets(); tr <- S$train; te <- S$test; rm(S)
 tm <- train_means(tr)
-v  <- readRDS(file.path(MOD, "validation_results_g.rds"))
+v  <- val_table()
 sel <- readRDS(file.path(MOD, "selection.rds"))
 
 ## what is scored: every factorial cell, every selected cell, every seed
 fact <- v$gamma == 1 & v$form == "inequality"
+## amendment 4: gamma = 0.01 and 0.001 of both integral heads are scored
+## whatever r03 selects (fixed before the corrected fits were run)
+fact <- fact | v$physics & v$form == "inequality" & v$gamma %in% c(0.01, 0.001) &
+               v$head %in% c("monotone", "integral")
 chosen_cfg <- do.call(rbind, c(lapply(Filter(Negate(is.null), sel$lambda), `[`, c("head","physics","l4","l5","form","gamma")),
                                lapply(Filter(Negate(is.null), sel$s3),     `[`, c("head","physics","l4","l5","form","gamma"))))
 ## amendment 3a: the cells selected before the gamma grid was extended are

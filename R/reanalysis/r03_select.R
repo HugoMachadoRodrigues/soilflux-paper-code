@@ -1,9 +1,8 @@
 ## r03_select.R -- apply the selection rules of PROTOCOL.md to the VALIDATION
 ## table, and write the stage-2 job list. Reads no test data.
 source("_common.R")
-rf <- list.files(file.path(MOD, "results_g"), "\\.rds$", full.names = TRUE)
-v  <- do.call(rbind, lapply(rf, readRDS))
-saveRDS(v, file.path(MOD, "validation_results_g.rds"))
+v  <- val_table()
+saveRDS(v, file.path(MOD, "validation_results_g.rds"))   # a record; no script reads it back
 v  <- v[v$seed == 2026L, ]
 stopifnot(nrow(v) == 19L, !anyDuplicated(v$id))      # amended stage 1 + the 4 gamma = 0.001 cells (amendment 3a)
 v$degenerate <- v$curves_flat >= 1 | !(v$spread_ratio >= 0.5)
@@ -38,7 +37,9 @@ for (fm in names(s3)) message(sprintf("S3 %-10s gamma* %s", fm,
 message("S3 recommended form: ", rec)
 
 ## rule 4: stage-2 jobs
-core <- v[v$gamma == 1 & v$form == "inequality" &
+## amendment 4: gamma = 0.01 and 0.001 are replicated whatever is selected,
+## so the cells scored on test are fixed before any fit is seen
+core <- v[v$gamma %in% c(1, 0.01, 0.001) & v$form == "inequality" &
           v$head %in% c("monotone", "integral"), c("head","physics","l4","l5","form","gamma")]
 chosen <- do.call(rbind, c(lapply(Filter(Negate(is.null), lam[c("monotone", "integral")]), `[`, c("head","physics","l4","l5","form","gamma")),
                            lapply(Filter(Negate(is.null), s3),  `[`, c("head","physics","l4","l5","form","gamma"))))

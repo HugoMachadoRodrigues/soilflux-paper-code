@@ -297,3 +297,48 @@ only; no rule changes:
 * r02c / r03c: all 15 ablation fits finished; summary in
   models/ablation_v2_summary.rds. all_on and no_S4 collapsed at 3 of 3
   seeds; no_S1, S2S3 and data10x separated at 3 of 3.
+
+## Amendment 4 (2026-12-03): S1 recomputed on one curve per soil
+
+**Why.** A pre-submission review found, and a controlled test confirmed
+(soilFlux tests/testthat/test-review-fixes.R), that S1 in soilFlux 0.2.0 took
+its second difference across knots that were separate rows of the batch, each
+with its own dropout mask in training. The three values of a difference came
+from three thinned networks, so S1 measured mask noise as well as curvature:
+an exactly linear curve scored about 0.87 per pF^2 (30 readings, range
+0.67-1.15) with dropout on and 1e-6 with it off. Every physics fit in
+`models/` (stage 1, stage 2, both ablations) was trained with that S1.
+soilFlux 0.2.1 evaluates S1 with dropout off (`s1_dropout = FALSE`; gradients
+still flow; the data term and S2-S4 keep dropout). `s1_dropout = TRUE`
+reproduces 0.2.0.
+
+**What is re-run, in a new tree `models_a4/` (PTF_MODELS=models_a4).** Every
+rule of amendments 1-3 applies unchanged; only S1 differs.
+* Stage 1, seed 2026: the 16 physics cells (three heads x gamma in {1, 0.1,
+  0.01, 0.001}, inequality; monotone equality at the same four gammas).
+* Stage 2, seeds 2027 and 2028: gamma in {1, 0.01, 0.001} for the monotone
+  and signed heads, inequality, **whatever r03 selects**, plus any cell r03
+  selects that is not among them.
+* Ablation (r02c), seeds 2026-2028: the cells that contain S1 (all_on, no_S4,
+  data10x).
+* **Not refitted, copied from `models/`:** the six no-physics fits and the
+  no_S1 and S2S3 ablation fits. Their loss does not contain S1 (S = 0, or
+  lambda3 = 0), so the correction cannot change them except through the
+  random-number stream.
+
+**Fixed before any corrected fit exists.**
+* Selection: r03 as amended, on validation.
+* Test (r04) and the external dry end (r06) score, for both integral heads,
+  the no-physics fits and the inequality fits at gamma = 1, 0.01 and 0.001,
+  every seed, plus any selected cell; Rosetta as before. This list does not
+  depend on the corrected results. It is the third reading of the test
+  partition; all three are reported.
+* Interpretation. If all_on and no_S4 still collapse with S1 corrected, the
+  collapse is not an artefact of the mask noise and its conditions are
+  reported. If they separate, the collapse in `models/` is reported as the
+  interaction of S1 with dropout, a methodological finding, and not as a
+  property of the published coefficients.
+* Gradient norms of each loss term (data, lambda3 S1, lambda4 S2, lambda5 S3,
+  lambda6 S4) before any clipping, at initialisation and at the saved
+  weights of the gamma = 1 fits, with S1 in both forms, are computed by
+  r07_gradients.R, which reads training data only.

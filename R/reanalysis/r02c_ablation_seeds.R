@@ -43,6 +43,7 @@ for (k in seq_len(nrow(jobs))) {
                 monotone = TRUE, lambdas = L,
                 wet_split_cm = if (c0$data10) 1e9 else NULL,
                 S1 = S_COLLOC, S2 = S_COLLOC, S3 = S_COLLOC, S4 = S_COLLOC,
+                s1_dropout = S1_DROPOUT,
                 epochs = EPOCHS, batch_size = 256L, seed = sd0, verbose = FALSE)
   mins <- as.numeric(difftime(Sys.time(), t0, units = "mins"))
   save_swrc_model(f, dir = ABL, name = id)
