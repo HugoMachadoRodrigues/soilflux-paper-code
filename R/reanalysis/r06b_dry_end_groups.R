@@ -27,10 +27,11 @@ m   <- meta[match(ids, meta$Sample_ID), ]
 stopifnot(length(ids) == 429L, !anyNA(m$Sample_ID))
 
 ## ---- provenance -----------------------------------------------------------------
-country <- with(m, ifelse(is.na(Lat) | is.na(Lon), "no coordinates",
-           ifelse(Lon < -50, "Canada", ifelse(Lon > 125, "Japan",
-           ifelse(Lat < 34 & Lon > 34, "Israel",
-           ifelse(Lat > 47 & Lat < 55.5 & Lon > 5.5 & Lon < 15.5, "Germany", "other Europe"))))))
+## Country from the national boundaries of the coordinates (maps "world"), not
+## a latitude/longitude box: a box around Germany also takes in Luxembourg.
+country <- sub(":.*", "", maps::map.where("world", m$Lon, m$Lat))
+country[is.na(m$Lat) | is.na(m$Lon)] <- "no coordinates"
+stopifnot(!anyNA(country))
 site <- ifelse(is.na(m$Lat) | is.na(m$Lon), paste0("id:", m$Sample_ID),
                sprintf("%.3f,%.3f", m$Lat, m$Lon))
 prov <- list(country = table(country), source = table(m$Source),

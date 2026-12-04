@@ -53,6 +53,16 @@ without S1 are copied from `models/`, not refitted. The 0.2.0 fits in
 * the switch `PTF_MODELS`, which chooses the tree every script reads and
   writes (`models` by default, `models_a4` for amendment 4).
 
+Version 3.0.1 corrects two of those checks; no model, score or selection
+changes:
+
+* `r06b_dry_end_groups.R` assigns each external sample to a country by its
+  coordinates and national borders (`maps::map.where`), not by a bounding
+  box, which had counted the Luxembourg samples as German;
+* `r08_ncss_checks.R` counts the measurements blanked by the porosity screen
+  on the same population as `r01` (the horizons left at the blanking step)
+  and stops if it does not reproduce the count in the `r01` report.
+
 ## What this repository contains, and what it does not
 
 It contains **only the scripts** and the protocol. There are no data files,

@@ -25,14 +25,44 @@ gcols <- c("water_retention_6_hundredths", "water_retention_10th_bar",
            "water_retention_15_bar")
 blank <- function(d, por, tol) vapply(gcols, function(g) {
   th <- d[[g]] / 100 * d$rho_b; sum(!is.na(th) & (th <= 0 | th > por * tol)) }, 1)
+## The blanking sensitivity is counted on the population r01 blanks: the
+## horizons that passed every filter before the porosity ceiling (quality
+## control and the United States scope), i.e. before horizons left with fewer
+## than five suctions are dropped. ldm_wide.rds is saved after that drop, so
+## counting on it would mix two populations. The filters of r01 are re-applied
+## to ldm_raw.rds; the scope is applied through the coordinates (the nine
+## non-US pedons are the Ghana and Mexico ones), and the result is checked
+## against the horizon count and the blanked count r01 logged.
+r0 <- readRDS(file.path(B, "ldm_raw.rds"))
+r0$rho_b <- ifelse(!is.na(r0$bulk_density_third_bar), r0$bulk_density_third_bar,
+                   r0$bulk_density_oven_dry)
+r0$oc <- ifelse(!is.na(r0$estimated_organic_carbon), r0$estimated_organic_carbon,
+         ifelse(!is.na(r0$organic_carbon_walkley_black), r0$organic_carbon_walkley_black,
+                r0$total_carbon_ncs))
+r0 <- r0[!is.na(r0$rho_b) & r0$rho_b > 0.1 & r0$rho_b < 2.4 &
+         !is.na(r0$clay_total) & !is.na(r0$silt_total) & !is.na(r0$sand_total) &
+         abs(r0$clay_total + r0$silt_total + r0$sand_total - 100) < 2 &
+         !is.na(r0$oc) & r0$oc >= 0 &
+         !is.na(r0$hzn_top) & !is.na(r0$hzn_bot) & r0$hzn_bot > r0$hzn_top, ]
+r0 <- r0[!(sub(":.*", "", maps::map.where("world", r0$lon, r0$lat)) %in% c("Ghana", "Mexico")), ]
+om0 <- pmin(100, 1.724 * r0$oc)
+r0$porosity <- 1 - r0$rho_b / (100 / (om0 / 1.40 + (100 - om0) / 2.65))
+rep_txt <- readLines(file.path(B, "ldm_report.txt"))
+n_logged <- as.integer(sub(".*blanked ([0-9]+) measurements.*", "\\1",
+                           grep("blanked [0-9]+ measurements", rep_txt, value = TRUE)))
+n_hz_logged <- as.integer(sub(".*-> +([0-9]+) horizons.*", "\\1",
+                              grep("NASIS country is the United States", rep_txt, value = TRUE)))
+stopifnot(nrow(r0) == n_hz_logged, sum(blank(r0, r0$porosity, 1.05)) == n_logged)
 A <- list(
   horizons = nrow(p), pedons = length(unique(p$pedon_key)),
   oc_source = table(factor(p$oc_source, c("estimated", "walkley_black", "total_carbon_ncs"))),
   bd_third_bar = sum(!is.na(p$bulk_density_third_bar)),
   bd_oven_dry_fallback = sum(is.na(p$bulk_density_third_bar)),
-  blanked = rbind(`x1.00` = blank(w, w$porosity, 1), `x1.05` = blank(w, w$porosity, 1.05),
-                  `x1.10` = blank(w, w$porosity, 1.10),
-                  `rho_s 2.65, x1.05` = blank(w, 1 - w$rho_b / 2.65, 1.05)))
+  blank_population = c(horizons = nrow(r0), pedons = length(unique(r0$pedon_key)),
+                       measurements = sum(vapply(gcols, function(g) sum(!is.na(r0[[g]])), 1))),
+  blanked = rbind(`x1.00` = blank(r0, r0$porosity, 1), `x1.05` = blank(r0, r0$porosity, 1.05),
+                  `x1.10` = blank(r0, r0$porosity, 1.10),
+                  `rho_s 2.65, x1.05` = blank(r0, 1 - r0$rho_b / 2.65, 1.05)))
 
 ## ---------------------------------------------------------------- part B
 S  <- load_sets(); tr <- S$train; te <- S$test; rm(S)
