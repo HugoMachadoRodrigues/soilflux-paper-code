@@ -42,7 +42,7 @@ pa <- ggplot(a, aes(R2_within, lbl)) +
       hjust = 1, vjust = 0.5) +
   scale_x_continuous(limits = c(-0.25, 1.12), breaks = seq(-0.2, 0.6, 0.2)) +
   coord_cartesian(clip = "off") +
-  labs(title = "a   No single term removes the loss; weighting the data tenfold does",
+  labs(title = "a   Removing S1, S4 or both did not restore validation accuracy; weighting the data tenfold did",
        subtitle = "Validation, monotone head, published weights. Points: seeds 2026–2028, line to their mean.\nRed: collapsed (between-soil SD < 0.01).",
        x = "within-suction R²  (validation)", y = NULL) +
   theme_fig() + theme(axis.text.y = element_text(colour = PAL[["ink"]], size = 7.4),
@@ -72,7 +72,7 @@ pb <- ggplot(gl, aes(norm, term, colour = state)) +
   scale_colour_manual(values = SC, name = NULL) +
   scale_x_log10(breaks = 10^seq(-6, 3, 3), labels = c("10⁻⁶", "10⁻³", "1", "10³"),
                 limits = c(1e-6, 1e4)) +
-  labs(title = "b   At initialisation the S2 gradient is four orders larger than the data gradient",
+  labs(title = "b   At initialisation the S2 gradient is over three orders of magnitude above the data gradient",
        subtitle = "Norm of each weighted term's gradient (γ = 1), monotone head, mean of 20 training batches, before clipping.",
        x = "gradient norm (log scale)", y = NULL) +
   theme_fig() + theme(axis.text.y = element_text(colour = PAL[["ink"]], size = 7.4),

@@ -63,6 +63,10 @@ changes:
   on the same population as `r01` (the horizons left at the blanking step)
   and stops if it does not reproduce the count in the `r01` report.
 
+Version 3.0.2 rewords the two panel titles of Figure 4
+(`R/figures/fig04_mechanism.R`) so that they claim only what the ablation
+and the gradient norms show; nothing else changes.
+
 ## What this repository contains, and what it does not
 
 It contains **only the scripts** and the protocol. There are no data files,
