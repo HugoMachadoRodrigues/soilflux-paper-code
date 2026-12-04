@@ -13,4 +13,5 @@ figs <- sort(list.files(".", pattern = "^fig[0-9]+_.*\\.R$"))
 stopifnot(length(figs) == 7L)
 for (f in figs) { message("drawing ", f); source(f, local = new.env()) }
 source("tables.R", local = new.env())
-message("\n", length(figs), " figures and the tables written to ", normalizePath("."))
+message("drawing graphical_abstract.R"); source("graphical_abstract.R", local = new.env())
+message("\n", length(figs), " figures, the graphical abstract and the tables written to ", normalizePath("."))

@@ -43,8 +43,8 @@ pa <- ggplot() + xlim(0, 146) + ylim(0, 100) +
   lab(15, 20, "the suction asked for", size = 2.2, colour = PAL[["ink2"]]) +
   ar(28.5, 62, 36, 52) + ar(28.5, 30, 36, 42) +
   bx(45, 47, 18, 26, fill = PAL[["panel"]]) +
-  lab(45, 52, "CNN1D", size = 2.9, family = FONT_S) +
-  lab(45, 42, "shared trunk", size = 2.2, colour = PAL[["ink2"]]) +
+  lab(45, 52, "convolutional\nnetwork", size = 2.6, family = FONT_S) +
+  lab(45, 38.5, "shared trunk", size = 2.2, colour = PAL[["ink2"]]) +
   ar(54.5, 53, 61, 72) + ar(54.5, 41, 61, 26) +
   bx(76, 78, 35, 20) +
   lab(76, 83, "theta[s]", size = 3.1, family = FONT_M, parse = TRUE) +
@@ -56,9 +56,9 @@ pa <- ggplot() + xlim(0, 146) + ylim(0, 100) +
       family = FONT_M, colour = PAL[["hard"]]) +
   ar(93.8, 78, 99, 60) + ar(93.8, 24, 99, 42) +
   annotate("text", x = 122, y = 58,
-           label = "theta(pF)==theta[s]-integral(softplus(s(t))*dt)",
+           label = "theta(pF)==theta[s]-integral(softplus(s(t))*dt, -2, pF)",
            parse = TRUE, size = 3.5, family = FONT_M, colour = PAL[["ink"]]) +
-  lab(122, 40, "the integral can only grow,\nso θ can only fall",
+  lab(122, 30, "the integral can only grow,\nso θ can only fall",
       size = 2.3, colour = PAL[["ink2"]]) +
   coord_cartesian(expand = FALSE, clip = "off") + theme_blank() +
   labs(title = "a   How one curve is built") +
@@ -109,9 +109,37 @@ pc <- ggplot(m1, aes(pF, theta)) + meas_band +
        x = "pF", y = expression(theta~(m^3~m^-3))) +
   theme_fig()
 
-fig <- pa / (pb | pc) + plot_layout(heights = c(1, 1.32)) +
+# ------------------------------------- (d) where the four penalties act
+PEN <- data.frame(
+  k  = c("S4", "S1", "S2", "S3"),
+  x0 = c(-2, 5, 6.2, 7.6), x1 = c(-0.3, 7.6, 6.2, 7.6), y = c(1, 2, 1, 1),
+  txt = c("S4  flat wet plateau\n(pF −2 to −0.3)", "S1  straight dry end  (pF 5 to 7.6)",
+          "S2  θ ≥ 0\nat pF 6.2", "S3  θ ≤ 0\nat pF 7.6"))
+pd <- ggplot() +
+  annotate("rect", xmin = MEAS[1], xmax = MEAS[2], ymin = 0.2, ymax = 2.6, fill = PAL[["panel"]]) +
+  lab(mean(MEAS), 1.4, "the data term:\nmeasured suctions", size = 2.3, colour = PAL[["ink2"]]) +
+  geom_segment(data = PEN[PEN$x0 < PEN$x1, ], aes(x = x0, xend = x1, y = y, yend = y),
+               colour = PAL[["soft"]], linewidth = 1.6, lineend = "butt") +
+  geom_point(data = PEN[PEN$x0 == PEN$x1, ], aes(x0, y), colour = PAL[["soft"]], size = 2.6) +
+  geom_text(data = PEN[PEN$k == "S4", ], aes(x = -1.15, y = y - 0.25, label = txt), vjust = 1,
+            size = 2.25, family = FONT_M, colour = PAL[["soft"]], lineheight = 1.05) +
+  geom_text(data = PEN[PEN$k == "S1", ], aes(x = 6.3, y = y + 0.32, label = txt), vjust = 0,
+            size = 2.25, family = FONT_M, colour = PAL[["soft"]]) +
+  geom_text(data = PEN[PEN$k %in% c("S2", "S3"), ], aes(x = x0, y = y - 0.25, label = txt), vjust = 1,
+            size = 2.25, family = FONT_M, colour = PAL[["soft"]], lineheight = 1.05) +
+  scale_x_continuous(breaks = seq(-2, 7, 1), limits = c(-2.1, 7.9)) +
+  scale_y_continuous(limits = c(-0.45, 2.9)) +
+  labs(title = "d   Where the four physics penalties act: outside the measured suctions",
+       subtitle = "Each penalty is evaluated at collocation points and added to the loss with weight γ × its published value.",
+       x = "pF  (log10 of suction in cm)") +
+  theme_fig() +
+  theme(axis.text.y = element_blank(), axis.title.y = element_blank(), axis.ticks.y = element_blank(),
+        panel.grid = element_blank(), panel.grid.major = element_blank(),
+        axis.ticks.x = element_line(colour = PAL[["rule"]]))
+
+fig <- pa / (pb | pc) / pd + plot_layout(heights = c(1, 1.32, 0.55)) +
   plot_annotation(caption = sprintf(
     "One test horizon (%s, %s), selected model: monotone head, physics weights × 0.001, seed 2026. Circles: its measured points. Grey band: the\nsuctions measured anywhere in the data (pF %.1f to %.1f); outside it the curve is extrapolated.",
     C$horizons$Texture[match(C$pick, C$horizons$labsampnum)], C$pick, MEAS[1], MEAS[2]),
     theme = theme_fig())
-save_fig(fig, "fig01_architecture", 7.2, 5.1)
+save_fig(fig, "fig01_architecture", 7.2, 6.3)

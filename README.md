@@ -67,6 +67,13 @@ Version 3.0.2 rewords the two panel titles of Figure 4
 (`R/figures/fig04_mechanism.R`) so that they claim only what the ablation
 and the gradient norms show; nothing else changes.
 
+Version 3.0.3 redraws every figure for the submission: one colour per
+physics weight across all figures (`_design.R`), direct labels in place of
+legends, a panel showing where each penalty acts (Figure 2d), and the
+clipped-at-zero control in the dry-end figure (Figure 7c). It adds
+`R/figures/graphical_abstract.R`. Every number is read from the same
+results; no model, score or selection changes.
+
 ## What this repository contains, and what it does not
 
 It contains **only the scripts** and the protocol. There are no data files,

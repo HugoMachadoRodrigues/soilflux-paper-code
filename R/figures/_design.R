@@ -53,6 +53,23 @@ PAL <- c(
   ok     = "#3C7C5A"    # a constraint satisfied
 )
 
+## ---- one colour per configuration, the same in every figure -----------------
+## Colour says how strong the physics is, and nothing else: black for none,
+## teal for the selected weak scale, a lighter teal ten times stronger, ochre
+## for the published weights. The network head is told apart by line type or
+## by the panel it sits in, never by colour, and red stays reserved for values
+## that are physically impossible.
+GCOL <- c(nophys  = "#1F2429",   # gamma = 0, no physics
+          g0001   = "#0F5E6B",   # gamma = 0.001, selected
+          g001    = "#5C9CA6",   # gamma = 0.01
+          g01     = "#B39A6B",   # gamma = 0.1
+          g1      = "#C2772C",   # gamma = 1, the published weights
+          eq      = "#6E5A8C",   # gamma = 0.001 with the S3 equality
+          clip    = "#1F2429",   # no physics, negatives set to zero (drawn dashed)
+          rosetta = "#8D959D")   # Rosetta 3, the reference (drawn dashed)
+gamma_col <- function(g) unname(GCOL[c(`0` = "nophys", `0.001` = "g0001", `0.01` = "g001",
+                                       `0.1` = "g01", `1` = "g1")[as.character(g)]])
+
 ## ---- theme ------------------------------------------------------------------
 ## No panel border, no grey strip, no boxed legend. Structure comes from
 ## whitespace and a single hairline where one is genuinely needed.
