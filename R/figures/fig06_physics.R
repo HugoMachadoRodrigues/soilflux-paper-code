@@ -43,7 +43,7 @@ sp <- function(y, ttl, ylab) {
 }
 pa <- sp("over", "a   Too wet (above 1.05 × porosity): most curves still exceed it at the wet end", "% of test curves") +
   lab(mean(MEAS), 96, "measured", size = 2.1, colour = PAL[["ink2"]], vjust = 1)
-pb <- sp("neg", "b   Too dry (below zero): past pF 6.2 the curves fall below zero, unless S3 is an equality", "% of test curves") +
+pb <- sp("neg", "b   Too dry (below zero): making S3 an equality reduced negative predictions at the dry end", "% of test curves") +
   geom_vline(xintercept = c(6.2, 7.6), colour = PAL[["ink3"]], linewidth = 0.3, linetype = "22") +
   lab(6.15, 108, "S2 asks θ ≥ 0", size = 2.0, colour = PAL[["ink2"]], hjust = 1) +
   lab(7.55, 116, "S3 asks θ ≤ 0", size = 2.0, colour = PAL[["ink2"]], hjust = 1)

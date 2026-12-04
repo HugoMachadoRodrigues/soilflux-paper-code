@@ -95,9 +95,9 @@ pb <- pb +
   geom_label(data = ctr, aes(X, Y, label = short), size = 2.2, linewidth = 0,
              label.padding = unit(0.08, "lines"), fill = scales::alpha("white", 0.75),
              colour = PAL[["ink"]], family = FONT_M) +
-  lab(0.5, -0.07, "sand  →", size = 2.2, colour = PAL[["ink2"]]) +
+  lab(0.5, -0.07, "←  sand", size = 2.2, colour = PAL[["ink2"]]) +
   lab(0.16, 0.46, "clay  →", size = 2.2, colour = PAL[["ink2"]], angle = 60) +
-  lab(0.85, 0.46, "←  silt", size = 2.2, colour = PAL[["ink2"]], angle = -60) +
+  lab(0.85, 0.46, "silt  →", size = 2.2, colour = PAL[["ink2"]], angle = -60) +
   coord_equal(xlim = c(-0.03, 1.03), ylim = c(-0.10, 0.93)) +
   labs(title = "b   Most of the texture triangle is covered",
        subtitle = sprintf("One point per horizon, %s horizons in all.",

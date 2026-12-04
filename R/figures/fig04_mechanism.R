@@ -40,7 +40,7 @@ pa <- ggplot(a, aes(R2_within, lbl)) +
   scale_y_discrete(expand = expansion(add = c(0.5, 0.8))) +
   coord_cartesian(clip = "off") +
   labs(title = "a   Removing S1, S4 or both did not restore validation accuracy; weighting the data tenfold did",
-       subtitle = sprintf("Monotone head at the published weights, validation pedons. Dots: seeds 2026–2028; bar: mean.\nNo fit collapsed (between-soil SD %.3f–%.3f).",
+       subtitle = sprintf("Monotone head at the published weights, validation pedons. Dots: seeds 2026–2028; bar: mean.\nNone of these fits collapsed (between-soil SD %.3f–%.3f).",
                           min(a$sd_soils), max(a$sd_soils)),
        x = "within-suction R²  (validation)", y = NULL) +
   theme_fig() + theme(axis.text.y = element_text(colour = PAL[["ink"]], size = 7.4),

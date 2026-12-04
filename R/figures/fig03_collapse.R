@@ -103,7 +103,7 @@ pb <- gpanel("R2_within", "within-suction R²  (validation)",
   coord_cartesian(ylim = c(0.2, 0.66), clip = "off") +
   theme(plot.margin = margin(4, 34, 4, 4))
 pc <- gpanel("spread_ratio", "SD(predicted) / SD(measured), pF 2.5",
-             "c   No fit collapsed to a single curve", c(0, 1),
+             "c   Neither integral head collapsed (S3 ≤ 0)", c(0, 1),
              extra = annotate("rect", xmin = 0, xmax = Inf, ymin = -Inf, ymax = 0.5,
                               fill = PAL[["flag"]], alpha = 0.06)) +
   endlab("spread_ratio", c(-0.055, -0.03)) +
@@ -118,6 +118,7 @@ pc <- gpanel("spread_ratio", "SD(predicted) / SD(measured), pF 2.5",
 fig <- pa / (pb | pc) + plot_layout(heights = c(1, 1.05)) +
   plot_annotation(caption = paste0(
     "b, c: validation pedons, one point per fitted seed (three seeds at γ = 1, 0.01 and 0.001, one at 0.1); lines join the means.\n",
-    "γ multiplies all four physics weights together, keeping the published ratios; point colour follows γ, as in every figure."),
+    "γ multiplies all four physics weights together, keeping the published ratios; point colour follows γ, as in every figure.\n",
+    "c shows the two integral heads only; the sigmoid head with physics did collapse (Table 1)."),
     theme = theme_fig())
 suppressWarnings(save_fig(fig, "fig03_collapse", 7.2, 5.8))

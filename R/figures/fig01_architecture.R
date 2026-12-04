@@ -39,8 +39,8 @@ pa <- ggplot() + xlim(0, 146) + ylim(0, 100) +
   lab(15, 66, "organic carbon", size = 2.55, family = FONT_M) +
   lab(15, 56, "bulk density", size = 2.55, family = FONT_M) +
   bx(15, 26, 26, 20) +
-  lab(15, 31, "pF", size = 2.7, family = FONT_M) +
-  lab(15, 20, "the suction asked for", size = 2.2, colour = PAL[["ink2"]]) +
+  lab(15, 31, "K fixed knots", size = 2.55, family = FONT_M) +
+  lab(15, 20, "pF −2 to 7.6", size = 2.2, colour = PAL[["ink2"]]) +
   ar(28.5, 62, 36, 52) + ar(28.5, 30, 36, 42) +
   bx(45, 47, 18, 26, fill = PAL[["panel"]]) +
   lab(45, 52, "convolutional\nnetwork", size = 2.6, family = FONT_S) +
@@ -52,7 +52,7 @@ pa <- ggplot() + xlim(0, 146) + ylim(0, 100) +
   bx(76, 24, 35, 30, border = PAL[["hard"]], lw = 0.6) +
   lab(76, 33, "s(t)  at K knots", size = 2.55, family = FONT_M, colour = PAL[["hard"]]) +
   lab(76, 23, "passed through softplus", size = 2.2, colour = PAL[["ink2"]]) +
-  lab(76, 14, "so the slope cannot be negative", size = 2.2,
+  lab(76, 14, "so the integrand is non-negative", size = 2.2,
       family = FONT_M, colour = PAL[["hard"]]) +
   ar(93.8, 78, 99, 60) + ar(93.8, 24, 99, 42) +
   annotate("text", x = 122, y = 58,
@@ -60,6 +60,12 @@ pa <- ggplot() + xlim(0, 146) + ylim(0, 100) +
            parse = TRUE, size = 3.5, family = FONT_M, colour = PAL[["ink"]]) +
   lab(122, 30, "the integral can only grow,\nso θ can only fall",
       size = 2.3, colour = PAL[["ink2"]]) +
+  ## the pF asked for enters only here, in the upper limit of the integral
+  ## (soilFlux 0.2.1, R/model.R: pf_in is used by the interpolation, not the CNN)
+  bx(122, 90, 30, 16) +
+  lab(122, 93, "pF", size = 2.7, family = FONT_M) +
+  lab(122, 86, "the suction asked for", size = 2.2, colour = PAL[["ink2"]]) +
+  ar(122, 81.5, 122, 72) +
   coord_cartesian(expand = FALSE, clip = "off") + theme_blank() +
   labs(title = "a   How one curve is built") +
   theme(plot.margin = margin(2, 2, 2, 2))

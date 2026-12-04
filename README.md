@@ -74,6 +74,20 @@ clipped-at-zero control in the dry-end figure (Figure 7c). It adds
 `R/figures/graphical_abstract.R`. Every number is read from the same
 results; no model, score or selection changes.
 
+Version 3.0.4 corrects four figures after a review of the submission draft;
+no model, score or selection changes:
+
+* Figure 1b (`fig02_data.R`): the sand and silt arrows of the texture
+  triangle were swapped;
+* Figure 2a (`fig01_architecture.R`): the network reads the covariates on K
+  fixed knots, and the pF asked for enters only as the upper limit of the
+  integral, as in soilFlux 0.2.1 (`R/model.R`);
+* Figure 3c (`fig03_collapse.R`) and Figure 4a (`fig04_mechanism.R`): the
+  titles claim no collapse only for the fits shown; the sigmoid head with
+  physics did collapse;
+* Figure 6b (`fig06_physics.R`): the title says that the S3 equality reduced
+  the negative predictions at the dry end, not that it removed them.
+
 ## What this repository contains, and what it does not
 
 It contains **only the scripts** and the protocol. There are no data files,
