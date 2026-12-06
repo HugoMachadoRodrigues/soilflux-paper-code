@@ -85,9 +85,7 @@ pa <- ggplot(a, aes(obs, pred)) +
   facet_wrap(~ model, nrow = 1) +
   coord_cartesian(clip = "off") +
   lab(0.255, 0.235, "1:1", size = 2.0, colour = PAL[["ink3"]], hjust = 1, vjust = 1) +
-  labs(title = "a   Without physics, many dry-end predictions are negative",
-       subtitle = sprintf("All %s dewpoint measurements drier than pF 4.2, on %d external samples; networks: seed 2026. Tinted: θ < 0, impossible.",
-                          format(nrow(D), big.mark = ","), length(unique(D$Sample_ID))),
+  labs(title = "(a)",
        x = expression(measured~theta~(m^3~m^-3)), y = expression(predicted~theta~(m^3~m^-3))) +
   theme_fig() + theme(panel.spacing = unit(10, "pt"), strip.text = element_text(family = FONT_S))
 
@@ -102,7 +100,7 @@ lastp$y[o] <- yy
 
 pb <- ggplot(t, aes(x, RMSE, colour = cfg)) +
   annotate("rect", xmin = 1.5, xmax = 4.4, ymin = -Inf, ymax = Inf, fill = PAL[["panel"]]) +
-  lab(2.95, 0.131, "drier than any measurement used in training", size = 2.1,
+  lab(2.95, 0.131, "beyond the training suctions", size = 2.1,
       colour = PAL[["ink2"]]) +
   geom_line(data = mb, aes(group = cfg, linetype = cfg), linewidth = 0.6) +
   geom_point(size = 1.2, alpha = 0.7) +
@@ -112,8 +110,7 @@ pb <- ggplot(t, aes(x, RMSE, colour = cfg)) +
   scale_x_continuous(breaks = 1:4, labels = GL, expand = expansion(add = c(0.25, 0.1))) +
   scale_y_continuous(limits = c(0, 0.135), breaks = seq(0, 0.12, 0.03)) +
   coord_cartesian(clip = "off") +
-  labs(title = "b   Without physics the error grows with dryness",
-       subtitle = "RMSE per suction band; points: seeds, lines: their mean. Left: the\nsame samples at the suctions of the training data (evaporation curves).",
+  labs(title = "(b)",
        x = "pF band", y = expression(RMSE~(m^3~m^-3))) +
   theme_fig() + theme(plot.margin = margin(4, 112, 4, 4))
 
@@ -128,17 +125,12 @@ pc <- ggplot(cc, aes(RMSE, cfg, colour = cfg)) +
             family = FONT_M) +
   scale_colour_manual(values = MC) +
   scale_x_continuous(limits = c(0.02, 0.10), breaks = seq(0.02, 0.10, 0.02)) +
-  labs(title = "c   Clipping at 0 recovers most of the gain",
-       subtitle = "RMSE over all dry points; dots: seeds, bar: mean.",
+  labs(title = "(c)",
        x = expression(RMSE~(m^3~m^-3)), y = NULL) +
   theme_fig() + theme(axis.text.y = element_text(colour = PAL[["ink"]], size = 7.4),
                       panel.grid.major.y = element_blank())
 
 fig <- pa / (pb | pc + plot_layout()) + plot_layout(heights = c(1, 1.05)) +
-  plot_annotation(caption = paste0(
-    "Data: Hohenbrink et al. (2023a), GFZ Data Services, CC BY 4.0; dewpoint water contents on disturbed subsamples, per core volume.\n",
-    "Models used as fitted on the NCSS data, with no refit or recalibration; Rosetta 3 with bulk density. Clipped at 0: the fits without physics\n",
-    "with negative predictions set to zero."),
-    theme = theme_fig())
+  plot_annotation(theme = theme_fig())
 fig[[2]] <- fig[[2]] + plot_layout(widths = c(1.7, 1))
 save_fig(fig, "fig07_dry_end", 7.2, 6.4)

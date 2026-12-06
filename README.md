@@ -88,6 +88,12 @@ no model, score or selection changes:
 * Figure 6b (`fig06_physics.R`): the title says that the S3 equality reduced
   the negative predictions at the dry end, not that it removed them.
 
+Version 3.0.5 redraws the seven figures in the layout journals expect: each
+panel carries only its letter, its axes and short labels of the series; the
+titles, subtitles and notes formerly drawn inside the figures now live in
+the figure captions of the manuscript. No data, model, score or selection
+changes.
+
 ## What this repository contains, and what it does not
 
 It contains **only the scripts** and the protocol. There are no data files,

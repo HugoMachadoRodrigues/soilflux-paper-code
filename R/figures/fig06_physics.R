@@ -41,12 +41,12 @@ sp <- function(y, ttl, ylab) {
     scale_y_continuous(limits = c(0, 118), breaks = seq(0, 100, 25)) +
     labs(title = ttl, x = "pF", y = ylab) + theme_fig()
 }
-pa <- sp("over", "a   Too wet (above 1.05 × porosity): most curves still exceed it at the wet end", "% of test curves") +
+pa <- sp("over", "(a)", "% of curves above 1.05 × porosity") +
   lab(mean(MEAS), 96, "measured", size = 2.1, colour = PAL[["ink2"]], vjust = 1)
-pb <- sp("neg", "b   Too dry (below zero): making S3 an equality reduced negative predictions at the dry end", "% of test curves") +
+pb <- sp("neg", "(b)", "% of curves below zero") +
   geom_vline(xintercept = c(6.2, 7.6), colour = PAL[["ink3"]], linewidth = 0.3, linetype = "22") +
-  lab(6.15, 108, "S2 asks θ ≥ 0", size = 2.0, colour = PAL[["ink2"]], hjust = 1) +
-  lab(7.55, 116, "S3 asks θ ≤ 0", size = 2.0, colour = PAL[["ink2"]], hjust = 1)
+  lab(6.15, 108, "S2", size = 2.0, colour = PAL[["ink2"]], hjust = 1) +
+  lab(7.55, 116, "S3", size = 2.0, colour = PAL[["ink2"]], hjust = 1)
 
 ## direct labels in (b), at the right end, spaced so they do not collide
 end <- share[share$pF == max(PF), ]
@@ -94,15 +94,10 @@ pc <- ggplot(ex, aes(pF, theta, colour = model, linetype = model)) + band +
   geom_text(data = ce, aes(x = 7.75, y = y, label = model),
             hjust = 0, size = 2.15, family = FONT_M, show.legend = FALSE) +
   coord_cartesian(clip = "off") +
-  labs(title = "c   One test horizon under each model",
-       subtitle = sprintf("%s (%s). Circles: its measurements. Tinted: physically impossible.",
-                          C$horizons$Texture[i], C$pick),
+  labs(title = "(c)",
        x = "pF", y = expression(theta~(m^3~m^-3))) +
   theme_fig() + theme(plot.margin = margin(4, 128, 4, 4))
 
 fig <- pa / pb / pc + plot_layout(heights = c(1, 1, 1.15)) +
-  plot_annotation(caption = paste0(
-    "Grey band: the suctions measured anywhere in the data. Network curves: seed 2026. The audit grid is 200 points from pF −2 to 7.6, the domain\n",
-    "the models are asked about; Rosetta (van Genuchten) cannot go below θr, so it is never negative, but can exceed porosity through θs."),
-    theme = theme_fig())
+  plot_annotation(theme = theme_fig())
 save_fig(fig, "fig06_physics", 7.2, 7.4)

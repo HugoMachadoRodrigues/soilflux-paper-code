@@ -46,17 +46,13 @@ pa <- ggplot(d, aes(pF, theta)) +
   geom_line(aes(group = id, colour = model), linewidth = 0.18, alpha = 0.16) +
   geom_point(data = ob, aes(pF, theta_n), colour = PAL[["ink"]], size = 0.35,
              alpha = 0.22, stroke = 0, position = position_jitter(width = 0.04, height = 0, seed = 1)) +
-  geom_text(data = ann, aes(label = txt), size = 2.1, family = FONT, hjust = 1, vjust = 1,
-            colour = PAL[["ink2"]], lineheight = 1.1) +
   geom_text(data = zone, aes(x, y, label = txt), size = 2.0, family = FONT,
             colour = PAL[["ink2"]]) +
   scale_colour_manual(values = COLM) +
   facet_wrap(~ model, nrow = 1) +
   scale_x_continuous(breaks = seq(-2, 7, 3)) +
   coord_cartesian(ylim = c(-0.4, 0.95)) +
-  labs(title = "a   The weights reshape the curves where nothing was measured",
-       subtitle = sprintf("All %d test horizons, monotone head, seed 2026. Dots: the measurements. Tinted: θ < 0, physically impossible.",
-                          nrow(C$curves$mono_g1)),
+  labs(title = "(a)",
        x = "pF  (log10 of suction in cm)", y = expression(theta~(m^3~m^-3))) +
   theme_fig() + theme(strip.text = element_text(family = FONT_S))
 pa <- pa + theme(strip.text = element_text(family = FONT_S, colour = PAL[["ink"]]))
@@ -93,32 +89,23 @@ endlab <- function(y, dy = c(0, 0)) {
 }
 r0 <- mean(ref$R2_within)
 pb <- gpanel("R2_within", "within-suction R²  (validation)",
-             "b   Accuracy returns as the weights shrink", c(0.2, 0.66)) +
+             "(b)", c(0.2, 0.66)) +
   endlab("R2_within") +
-  lab(0.13, r0 + 0.022, "dotted: no physics, either head", size = 2.1,
-      colour = GCOL[["nophys"]], hjust = 0) +
-  lab(0.00105, 0.30, sprintf("sigmoid head with physics:\nR² %.1f at every γ (off scale)",
-                             mean(v$R2_within[v$physics & v$head == "sigmoid"])),
-      size = 2.1, colour = PAL[["ink2"]], hjust = 0, vjust = 1) +
+  lab(0.13, r0 + 0.022, "no physics", size = 2.1, colour = GCOL[["nophys"]], hjust = 0) +
   coord_cartesian(ylim = c(0.2, 0.66), clip = "off") +
   theme(plot.margin = margin(4, 34, 4, 4))
 pc <- gpanel("spread_ratio", "SD(predicted) / SD(measured), pF 2.5",
-             "c   Neither integral head collapsed (S3 ≤ 0)", c(0, 1),
+             "(c)", c(0, 1),
              extra = annotate("rect", xmin = 0, xmax = Inf, ymin = -Inf, ymax = 0.5,
                               fill = PAL[["flag"]], alpha = 0.06)) +
   endlab("spread_ratio", c(-0.055, -0.03)) +
   geom_hline(yintercept = 0.5, colour = PAL[["flag"]], linewidth = 0.35) +
-  lab(0.00105, 0.30, "below 0.5: degenerate, every soil\ngets nearly the same curve\n(rule fixed before any γ < 1 fit)",
-      size = 2.1, colour = PAL[["flag"]], hjust = 0, vjust = 1) +
-  lab(0.0011, mean(ref$spread_ratio) - 0.07, "dotted: no physics, either head", size = 2.1,
+  lab(0.00105, 0.42, "degenerate", size = 2.1, colour = PAL[["flag"]], hjust = 0, vjust = 1) +
+  lab(0.0011, mean(ref$spread_ratio) - 0.07, "no physics", size = 2.1,
       colour = GCOL[["nophys"]], hjust = 0) +
   coord_cartesian(ylim = c(0, 1), clip = "off") +
   theme(plot.margin = margin(4, 34, 4, 4))
 
 fig <- pa / (pb | pc) + plot_layout(heights = c(1, 1.05)) +
-  plot_annotation(caption = paste0(
-    "b, c: validation pedons, one point per fitted seed (three seeds at γ = 1, 0.01 and 0.001, one at 0.1); lines join the means.\n",
-    "γ multiplies all four physics weights together, keeping the published ratios; point colour follows γ, as in every figure.\n",
-    "c shows the two integral heads only; the sigmoid head with physics did collapse (Table 1)."),
-    theme = theme_fig())
+  plot_annotation(theme = theme_fig())
 suppressWarnings(save_fig(fig, "fig03_collapse", 7.2, 5.8))

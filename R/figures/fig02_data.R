@@ -38,14 +38,12 @@ for (s in names(COL)) pa <- pa +
 pa <- pa +
   coord_map("albers", lat0 = 29.5, lat1 = 45.5,
             xlim = c(-125, -66), ylim = c(24, 50)) +
-  labs(title = "a   Pedons across the United States",
-       subtitle = sprintf(
-         "<span style='color:%s'>**%d training**</span>, <span style='color:%s'>**%d validation**</span> and <span style='color:%s'>**%d test pedons**</span>, split at pedon<br>level, so no horizon of a pedon falls in two partitions",
-         COL[["train"]], NSET[["train"]], COL[["validation"]], NSET[["validation"]],
-         COL[["test"]], NSET[["test"]])) +
-  theme_blank() +
-  theme(plot.subtitle = element_markdown(size = 7.9, colour = PAL[["ink2"]],
-                                         lineheight = 1.3, margin = margin(b = 1)))
+  ## a key drawn in the map, in the partition colours
+  annotate("text", x = -123, y = c(29.0, 27.2, 25.4), hjust = 0, size = 2.3,
+           family = FONT_M, colour = COL[c("train", "validation", "test")],
+           label = sprintf("%s (%d)", c("training", "validation", "test"), NSET)) +
+  labs(title = "(a)") +
+  theme_blank()
 
 # -------------------------------------------------------------- (b) triangle
 usda <- function(cl, si, sa)
@@ -99,12 +97,8 @@ pb <- pb +
   lab(0.16, 0.46, "clay  →", size = 2.2, colour = PAL[["ink2"]], angle = 60) +
   lab(0.85, 0.46, "silt  →", size = 2.2, colour = PAL[["ink2"]], angle = -60) +
   coord_equal(xlim = c(-0.03, 1.03), ylim = c(-0.10, 0.93)) +
-  labs(title = "b   Most of the texture triangle is covered",
-       subtitle = sprintf("One point per horizon, %s horizons in all.",
-                          format(nrow(hz), big.mark = ","))) +
-  theme_blank() +
-  theme(plot.subtitle = element_markdown(size = 7.9, colour = PAL[["ink2"]],
-                                         lineheight = 1.3, margin = margin(b = 1)))
+  labs(title = "(b)") +
+  theme_blank()
 
 # ---------------------------------------------- (c) which suctions exist
 pfc <- aggregate(theta ~ round(pF, 2), prim, length); names(pfc) <- c("pF", "n")
@@ -116,13 +110,12 @@ pc <- ggplot() +
            fill = PAL[["ink2"]], alpha = 0.18) +
   geom_segment(data = pfc, aes(x = pF, xend = pF, y = 0, yend = 1),
                colour = PAL[["ink2"]], linewidth = 0.7) +
-  lab(mean(MEAS), -0.38, sprintf("measured: %d suctions,\npF %.1f to %.1f", nrow(pfc), MEAS[1], MEAS[2]),
-      size = 2.3, colour = PAL[["ink2"]], family = FONT_M, vjust = 1) +
+  lab(mean(MEAS), -0.38, "measured", size = 2.3, colour = PAL[["ink2"]], family = FONT_M, vjust = 1) +
   lab(-0.1, 0.5, "extrapolated", size = 2.2, colour = PAL[["ink3"]]) +
   lab(5.9, 0.5, "extrapolated", size = 2.2, colour = PAL[["ink3"]]) +
   scale_x_continuous(breaks = seq(-2, 7, 1), limits = c(-2.1, 7.7)) +
   scale_y_continuous(limits = c(-1.25, 1.5)) +
-  labs(title = "c   The data cover pF 1.8–4.2; the model is asked about pF −2 to 7.6", x = "pF  (log10 of suction in cm)") +
+  labs(title = "(c)", x = "pF  (log10 of suction in cm)") +
   theme_fig() +
   theme(axis.text.y = element_blank(), axis.title.y = element_blank(), axis.ticks.y = element_blank(),
         panel.grid = element_blank(), panel.grid.major = element_blank(),
@@ -130,9 +123,8 @@ pc <- ggplot() +
 
 fig <- (pa + pb + plot_layout(widths = c(1.32, 1))) / pc +
   plot_layout(heights = c(1, 0.34)) +
-  plot_annotation(
-    caption = sprintf(
-      "A further %d US pedons (Alaska and Hawaii) and %d without coordinates are used but cannot be mapped. %s\nhold fewer than 60 horizons each and are shown as coverage only. Only horizons whose measured curve is monotone (rise at most 0.02) are used.",
-      n_off, n_noc, paste(thin$cls, collapse = ", ")),
-    theme = theme_fig())
+  plot_annotation(theme = theme_fig())
+## for the caption in the manuscript
+message(sprintf("  unmapped: %d Alaska/Hawaii, %d no coordinates; thin classes: %s",
+                n_off, n_noc, paste(thin$cls, collapse = ", ")))
 save_fig(fig, "fig02_data", 7.2, 4.3)
