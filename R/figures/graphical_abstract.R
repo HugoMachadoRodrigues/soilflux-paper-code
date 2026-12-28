@@ -1,7 +1,7 @@
 ## graphical_abstract.R -- the graphical abstract, drawn from the same results
 ## as the figures and in the same visual system (_design.R).
 ##
-## (a) one test horizon (the Figure 6c Loam), seed-2026 monotone fits: no
+## (a) one test horizon (the Loam of Figure 10), seed-2026 monotone fits: no
 ##     physics, the published weights, and 0.001 of them;
 ## (b) test pooled R2 per seed, the same three fits and Rosetta 3;
 ## (c) RMSE on the external dewpoint measurements drier than pF 4.2

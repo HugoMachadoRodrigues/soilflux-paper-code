@@ -24,26 +24,22 @@ NSET  <- table(factor(ped$set, levels = c("train", "validation", "test")))
 
 ## partitions get their own hues, kept apart from the colours that mean a
 ## physics weight in the later figures
-COL <- c(train = "#AEB6BD", validation = "#5E8C3A", test = "#2F6DB5")
-SZ  <- c(train = 0.7, validation = 0.95, test = 0.95)
+COL <- c(train = "#9AA3AA", validation = "#D99000", test = "#2A78D6")
+SZ  <- c(train = 1.1, validation = 1.45, test = 1.45)
 
 # ------------------------------------------------------------------- (a) map
+## projected first and drawn with equal axes, so the map fills its panel
 states <- ggplot2::map_data("state")
+prj <- function(lon, lat) { p <- mapproj::mapproject(lon, lat, projection = "albers", parameters = c(29.5, 45.5),
+                                                     orientation = c(90, 0, -96)); data.frame(X = p$x, Y = p$y) }
+states <- cbind(states, prj(states$long, states$lat))
+conus  <- cbind(as.data.frame(conus), prj(conus$lon, conus$lat))
 pa <- ggplot() +
-  geom_polygon(data = states, aes(long, lat, group = group),
-               fill = "#FAFBFB", colour = PAL[["rule"]], linewidth = 0.22)
+  geom_polygon(data = states, aes(X, Y, group = group), fill = "#E8EDF0", colour = "white", linewidth = 0.35)
 for (s in names(COL)) pa <- pa +
-  geom_point(data = conus[conus$set == s, ], aes(lon, lat),
-             colour = COL[[s]], size = SZ[[s]], alpha = 0.8, stroke = 0)
-pa <- pa +
-  coord_map("albers", lat0 = 29.5, lat1 = 45.5,
-            xlim = c(-125, -66), ylim = c(24, 50)) +
-  ## a key drawn in the map, in the partition colours
-  annotate("text", x = -123, y = c(29.0, 27.2, 25.4), hjust = 0, size = 2.3,
-           family = FONT_M, colour = COL[c("train", "validation", "test")],
-           label = sprintf("%s (%d)", c("training", "validation", "test"), NSET)) +
-  labs(title = "(a)") +
-  theme_blank()
+  geom_point(data = conus[conus$set == s, ], aes(X, Y), shape = 21, fill = COL[[s]], colour = "white",
+             size = SZ[[s]], stroke = 0.15)
+pa <- pa + coord_equal(expand = FALSE, clip = "off") + labs(title = "(a)") + theme_blank()
 
 # -------------------------------------------------------------- (b) triangle
 usda <- function(cl, si, sa)
@@ -96,35 +92,38 @@ pb <- pb +
   lab(0.5, -0.07, "←  sand", size = 2.2, colour = PAL[["ink2"]]) +
   lab(0.16, 0.46, "clay  →", size = 2.2, colour = PAL[["ink2"]], angle = 60) +
   lab(0.85, 0.46, "silt  →", size = 2.2, colour = PAL[["ink2"]], angle = -60) +
-  coord_equal(xlim = c(-0.03, 1.03), ylim = c(-0.10, 0.93)) +
+  coord_equal(xlim = c(-0.03, 1.03), ylim = c(-0.09, 0.88), expand = FALSE) +
   labs(title = "(b)") +
   theme_blank()
 
 # ---------------------------------------------- (c) which suctions exist
-pfc <- aggregate(theta ~ round(pF, 2), prim, length); names(pfc) <- c("pF", "n")
+prim$k <- round(prim$pF, 2)
+pfc <- as.data.frame(table(k = prim$k, set = factor(prim$set, rev(names(COL)))), stringsAsFactors = FALSE)
+pfc$k <- as.numeric(pfc$k); pfc$set <- factor(pfc$set, rev(names(COL)))
+tot <- aggregate(Freq ~ k, pfc, sum)
 MEAS <- range(prim$pF)
+bar <- c("0.06" = 0, "0.1" = 0, "1/3" = 0, "1" = 0, "2" = 0, "5" = 0, "15" = 0)
+tot$bar <- names(bar)
+YM <- 2800
 pc <- ggplot() +
-  annotate("rect", xmin = -2, xmax = 7.6, ymin = 0, ymax = 1,
-           fill = NA, colour = PAL[["ink3"]], linewidth = 0.35, linetype = "22") +
-  annotate("rect", xmin = MEAS[1], xmax = MEAS[2], ymin = 0, ymax = 1,
-           fill = PAL[["ink2"]], alpha = 0.18) +
-  geom_segment(data = pfc, aes(x = pF, xend = pF, y = 0, yend = 1),
-               colour = PAL[["ink2"]], linewidth = 0.7) +
-  lab(mean(MEAS), -0.38, "measured", size = 2.3, colour = PAL[["ink2"]], family = FONT_M, vjust = 1) +
-  lab(-0.1, 0.5, "extrapolated", size = 2.2, colour = PAL[["ink3"]]) +
-  lab(5.9, 0.5, "extrapolated", size = 2.2, colour = PAL[["ink3"]]) +
-  scale_x_continuous(breaks = seq(-2, 7, 1), limits = c(-2.1, 7.7)) +
-  scale_y_continuous(limits = c(-1.25, 1.5)) +
-  labs(title = "(c)", x = "pF  (log10 of suction in cm)") +
-  theme_fig() +
-  theme(axis.text.y = element_blank(), axis.title.y = element_blank(), axis.ticks.y = element_blank(),
-        panel.grid = element_blank(), panel.grid.major = element_blank(),
-        axis.ticks.x = element_line(colour = PAL[["rule"]]))
-
-fig <- (pa + pb + plot_layout(widths = c(1.32, 1))) / pc +
-  plot_layout(heights = c(1, 0.34)) +
-  plot_annotation(theme = theme_fig())
+  annotate("rect", xmin = c(-2, MEAS[2] + 0.12), xmax = c(MEAS[1] - 0.12, 7.6), ymin = 0, ymax = YM, fill = "#F1F4F6") +
+  geom_col(data = pfc, aes(k, Freq, fill = set), width = 0.15, colour = "white", linewidth = 0.2) +
+  geom_text(data = tot, aes(k - ifelse(k < 1.9, 0.07, 0), Freq + 130, label = format(Freq, big.mark = ",", trim = TRUE)), size = 2.2, family = FONT_M, colour = PAL[["ink"]]) +
+  lab(-0.17, YM / 2, "no measurements\ncurves are extrapolated", size = 2.7, colour = PAL[["ink2"]]) +
+  lab(5.95, YM / 2, "no measurements\ncurves are extrapolated", size = 2.7, colour = PAL[["ink2"]]) +
+  annotate("segment", x = WP, xend = WP, y = 0, yend = 0, colour = PAL[["ink"]]) +
+  scale_fill_manual(values = COL, guide = "none") +
+  scale_pf(limits = c(-2, 7.6), expand = c(0, 0)) +
+  scale_y_continuous(limits = c(0, YM), expand = c(0, 0), breaks = seq(0, 2000, 1000), labels = scales::comma) +
+  labs(title = "(c)", x = XPF, y = "Measurements") + theme_fig() +
+  theme(panel.grid.major.x = element_blank())
+## one key for the three panels
+kd <- data.frame(x = c(0, 0.27, 0.565), s = names(COL), t = sprintf("%s (%d pedons)", c("Training", "Validation", "Test"), NSET))
+pk <- ggplot(kd) + geom_point(aes(x, 0, fill = I(COL[s])), shape = 21, colour = "white", size = 3.2) +
+  geom_text(aes(x + 0.015, 0, label = t), hjust = 0, size = 3, family = FONT_M, colour = PAL[["ink"]]) +
+  scale_x_continuous(limits = c(-0.01, 1)) + theme_blank() + theme(plot.margin = margin(0, 4, 0, 4))
+fig <- pk / (pa + pb + plot_layout(widths = c(1.62, 1))) / pc + plot_layout(heights = c(0.06, 1, 0.68))
 ## for the caption in the manuscript
 message(sprintf("  unmapped: %d Alaska/Hawaii, %d no coordinates; thin classes: %s",
                 n_off, n_noc, paste(thin$cls, collapse = ", ")))
-save_fig(fig, "fig02_data", 7.2, 4.3)
+save_fig(fig, "fig02_data", 7.2, 5.0)

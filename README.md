@@ -94,6 +94,19 @@ titles, subtitles and notes formerly drawn inside the figures now live in
 the figure captions of the manuscript. No data, model, score or selection
 changes.
 
+Version 3.0.6 replaces the seven figures by thirteen, one colour per model in
+every result figure. New are the measured curves that set the question
+(Figure 1), the soil properties (Figure 3), what each penalty charges
+(Figure 5), predicted against measured water content (Figure 8), whole curves
+on test soils (Figure 10) and on external soils (Figure 13), and the test
+error by suction and by texture group, added to Figure 9 as description only.
+The soils drawn as examples in Figures 1, 10 and 13 are chosen by a rule
+stated in each script. `_cache_ext.R` is new: it computes whole curves on the external
+samples from the same fits and stops if they do not match the predictions
+`r06_dry_end.R` saved. No data, model, score or selection changes. The figure
+numbers and file names in the notes on versions 3.0.2 to 3.0.5 above are
+those of the releases they describe.
+
 ## What this repository contains, and what it does not
 
 It contains **only the scripts** and the protocol. There are no data files,
@@ -144,7 +157,7 @@ which has its own licence.
 
 ```r
 install.packages(c("soilDB", "digest", "tensorflow", "keras3", "ggplot2", "patchwork",
-                   "ggtext", "maps", "ragg", "systemfonts"))
+                   "ggtext", "maps", "mapproj", "ragg", "systemfonts"))
 remotes::install_github("HugoMachadoRodrigues/soilFlux@v0.2.1")
 ```
 
@@ -203,7 +216,7 @@ of the record: read it before the results.
 
 ## The figures and tables
 
-`R/figures/` draws the seven figures and writes the tables of the manuscript,
+`R/figures/` draws the thirteen figures and writes the tables of the manuscript,
 from `models_a4/` unless `PTF_MODELS` says otherwise. Run it from inside that
 directory, with the same `PTF_LDM_DIR`:
 
@@ -215,17 +228,25 @@ cd R/figures && PTF_LDM_DIR=/path/to/it Rscript run_all.R
 |---|---|
 | `_design.R` | the shared visual system: type, colour, theme |
 | `_cache.R` | loads the fitted models once and caches what the figures need (`cache.rds`), so the figures redraw without TensorFlow |
-| `fig01_architecture.R` | the network and its three output heads |
-| `fig02_data.R` | the data: where the pedons are, and what was measured |
-| `fig03_collapse.R` | test accuracy at three weight scales, and how it rises as γ falls |
-| `fig04_mechanism.R` | the ablation, and the gradient norm of each loss term |
-| `fig05_test.R` | the test-set comparison, with Rosetta 3 |
-| `fig06_physics.R` | the physical audit along the curve |
-| `fig07_dry_end.R` | the dry end against the external dewpoint measurements |
+| `_cache_ext.R` | whole curves of the same fits on the external samples (`cache_ext.rds`), for Figures 1 and 13; needs the output of `r06_dry_end.R` |
+| `fig01_concept.R` | the question: three measured curves, and the part of them the national archive holds |
+| `fig02_data.R` | the data: where the pedons are, their texture, and which suctions were measured |
+| `fig03_properties.R` | the five predictors by partition, and measured water content by texture group |
+| `fig04_architecture.R` | how the network builds a curve, on one real horizon |
+| `fig05_penalties.R` | what each of the four penalties charges (schematic) |
+| `fig06_collapse.R` | the effect of the physics weight on whole curves and on accuracy |
+| `fig07_mechanism.R` | the ablation, and the gradient norm of each loss term |
+| `fig08_scatter.R` | predicted against measured water content on the test pedons |
+| `fig09_errors.R` | test error by suction and by texture group, and the paired differences between models |
+| `fig10_gallery.R` | whole predicted curves, one test horizon per texture group |
+| `fig11_physics.R` | physically impossible values outside the measured range |
+| `fig12_dry_end.R` | the dry end against the external dewpoint measurements |
+| `fig13_dry_gallery.R` | whole curves on six external soils |
+| `graphical_abstract.R` | the graphical abstract |
 | `tables.R` | the manuscript tables, as CSV |
 
-Only `_cache.R` needs TensorFlow, and `run_all.R` skips it once `cache.rds`
-exists.
+Only `_cache.R` and `_cache_ext.R` need TensorFlow, and `run_all.R` skips each
+one once its cache file exists.
 
 The figures are set in Avenir Next, which ships with macOS. On a machine
 without it, `_design.R` falls back to Helvetica Neue. Any other family can be
@@ -251,6 +272,7 @@ ggplot2     4.0.3
 patchwork   1.3.2
 ggtext      0.2.0
 maps        3.4.4
+mapproj     1.2.12
 ragg        1.5.2
 systemfonts 1.3.2
 ```
